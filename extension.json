@@ -2,10 +2,11 @@
   "schema": 1,
   "id": "simon",
   "name": "Simon Says",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Run a workflow and follow each step without leaving Smaller Talk.",
   "protocols": { "panel": 1, "chat": 1 },
   "files": [
+    "assistant-reference.md",
     "bridge.py",
     "panel.py",
     "panel_runs.py",
