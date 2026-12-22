@@ -1,0 +1,8 @@
+{
+  "id": "simon",
+  "name": "Simon",
+  "command": "/opt/homebrew/bin/python3.13",
+  "args": ["/ABSOLUTE/PATH/TO/smaller_talk_simon/panel.py",
+           "--workspace", "/ABSOLUTE/PATH/TO/workspace.json",
+           "--project-root", "/ABSOLUTE/PATH/TO/folder-you-open-in-smaller-talk"]
+}

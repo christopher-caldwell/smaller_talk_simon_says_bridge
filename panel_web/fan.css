@@ -1,0 +1,15 @@
+#fan { padding:12px 14px }
+#fan input[type=number] { width:6em; background:var(--panel); color:inherit; border:1px solid #41434d; border-radius:9px; padding:8px 10px; font:inherit }
+.check { display:flex; align-items:center; gap:8px; margin:12px 0 4px }
+#fanout { margin:18px 0; padding:14px; border:1px solid var(--line); border-radius:10px }
+.fan-group { margin-top:14px; padding-top:12px; border-top:1px solid var(--line) }
+.fan-group:first-of-type { border-top:0; padding-top:0 }
+.fan-workers { margin:10px 0 }
+.fan-worker { padding:10px; margin-bottom:6px; background:var(--panel); border-radius:8px }
+.fan-worker p { margin:4px 0 }
+.fan-ask { margin-top:8px; padding:8px 10px; border-left:3px solid var(--warn) }
+.fan-log { max-height:30vh; overflow:auto; margin-top:8px }
+.fan-log li { padding:6px 0; border-bottom:1px solid var(--line) }
+.fan-step { margin:10px 0 }
+.fan-step pre { padding:8px 10px; background:var(--bg); border-radius:8px; overflow:auto }
+#fan-failure { margin:10px 0; padding:8px 10px; border-left:3px solid var(--bad) }

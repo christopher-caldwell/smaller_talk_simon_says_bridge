@@ -1,0 +1,25 @@
+schema_version = 1
+name = "lab-answer"
+start = "analyze"
+frozen_project_files = ["adapter.py", "settings.json", "games.json", "plan.json"]
+
+[roles.analyzer]
+kind = "command"
+argv = ["python3", "-B", "adapter.py", "mock-agent"]
+[roles.reporter]
+kind = "command"
+argv = ["python3", "-B", "adapter.py", "mock-agent"]
+
+[stages.analyze]
+worker = "analyzer"
+instructions = "instructions.md"
+inputs = ["games.json"]
+outputs = ["analysis.json"]
+on_pass = "report"
+
+[stages.report]
+worker = "reporter"
+instructions = "instructions.md"
+inputs = ["analysis.json"]
+outputs = ["research.md"]
+on_pass = "complete"

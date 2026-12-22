@@ -1,0 +1,84 @@
+schema_version = 1
+name = "magic-lab"
+purpose = "Isolated run with scripted agents and synthetic games. Simon runs the workflow and saves real checkpoints."
+start = "research"
+max_stage_transitions = 16
+frozen_project_files = ["adapter.py", "settings.json", "answer.toml", "maintenance.toml", "instructions.md"]
+
+[roles.researcher]
+kind = "command"
+argv = ["python3", "-B", "adapter.py", "mock-agent"]
+[roles.simulation]
+kind = "command"
+argv = ["python3", "-B", "adapter.py"]
+[roles.gate]
+kind = "command"
+argv = ["python3", "-B", "adapter.py"]
+[roles.fixer]
+kind = "command"
+argv = ["python3", "-B", "adapter.py", "mock-agent"]
+[roles.rebuild]
+kind = "command"
+argv = ["python3", "-B", "adapter.py"]
+[roles.analyzer]
+kind = "command"
+argv = ["python3", "-B", "adapter.py", "mock-agent"]
+[roles.reporter]
+kind = "command"
+argv = ["python3", "-B", "adapter.py", "mock-agent"]
+[roles.coordinator]
+kind = "command"
+argv = ["python3", "-B", "adapter.py"]
+timeout_seconds = 120
+
+[stages.research]
+worker = "researcher"
+instructions = "instructions.md"
+outputs = ["plan.json"]
+on_pass = "simulate"
+
+[stages.simulate]
+worker = "simulation"
+reviewer = "gate"
+max_review_cycles = 1
+instructions = "instructions.md"
+inputs = ["plan.json", "engine.json"]
+outputs = ["games.json"]
+routes = { excessive = "fix", accepted = "analyze", maintain = "parallel" }
+on_pass = "analyze"
+
+[stages.fix]
+worker = "fixer"
+instructions = "instructions.md"
+inputs = ["games.json"]
+outputs = ["patch.json"]
+on_pass = "rebuild"
+
+[stages.rebuild]
+worker = "rebuild"
+instructions = "instructions.md"
+inputs = ["patch.json"]
+outputs = ["engine.json"]
+on_pass = "simulate"
+
+[stages.parallel]
+worker = "coordinator"
+instructions = "instructions.md"
+inputs = ["plan.json", "games.json"]
+protected_inputs = ["plan.json", "games.json"]
+outputs = ["research.md", "maintenance.json"]
+on_pass = "complete"
+
+[stages.analyze]
+worker = "analyzer"
+instructions = "instructions.md"
+inputs = ["games.json"]
+outputs = ["analysis.json"]
+on_pass = "report"
+
+[stages.report]
+worker = "reporter"
+instructions = "instructions.md"
+inputs = ["analysis.json"]
+outputs = ["research.md"]
+on_pass = "complete"

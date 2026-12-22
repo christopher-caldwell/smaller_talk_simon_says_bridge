@@ -1,0 +1,33 @@
+schema_version = 1
+name = "clarification"
+purpose = "Show a role asking the operator one question, stopping, and resuming with the answer."
+start = "plan"
+
+# Only roles that set `clarification = true` may return outcome "clarify".
+[roles.planner]
+kind = "command"
+argv = ["python3", "-B", "role_action.py", "planner"]
+clarification = true
+[roles.checker]
+kind = "command"
+argv = ["python3", "-B", "role_action.py", "checker"]
+[roles.finisher]
+kind = "command"
+argv = ["python3", "-B", "role_action.py", "finisher"]
+
+[stages.plan]
+worker = "planner"
+reviewer = "checker"
+instructions = "plan.md"
+inputs = ["input.json"]
+outputs = ["plan.json"]
+on_pass = "finish"
+approval_required = true
+max_review_cycles = 2
+
+[stages.finish]
+worker = "finisher"
+instructions = "finish.md"
+inputs = ["plan.json"]
+outputs = ["final.json"]
+on_pass = "complete"

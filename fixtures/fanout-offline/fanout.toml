@@ -1,0 +1,8 @@
+schema_version = 1
+child_workflow = "child.toml"
+max_workers = 6
+max_coordinator_calls = 12
+max_wait_seconds = 30
+peer_timeout_seconds = 20
+verify = ["python3", "-B", "verify.py"]
+coordinator = "planner"

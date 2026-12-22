@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="panel-secret" content="__SECRET__">
+<title>Simon workspace</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/map.css">
+<link rel="stylesheet" href="/fan.css">
+</head>
+<body>
+<main>
+  <nav class="tabs" aria-label="Workspace">
+    <h2 id="list-title" hidden>Runs</h2>
+    <button id="tab-runs" type="button" class="tab">Runs <span id="count"></span></button>
+    <button id="tab-start" type="button" class="tab">＋ New run</button>
+  </nav>
+  <section id="start-view" aria-label="Start a run">
+    <h2>Start a run</h2>
+    <label for="flows" class="lbl">Workflow</label>
+    <select id="flows"></select>
+    <p class="dim" id="purpose"></p>
+    <div id="lab" hidden>
+      <label class="lbl" for="scenario">Test scenario</label>
+      <select id="scenario">
+        <option value="rerun">15% → 0% · Repair, rebuild and rerun</option>
+        <option value="parallel">2% · Analyze and repair in parallel</option>
+        <option value="boundary">5% · Exactly at the limit</option>
+        <option value="clean">0% · Skip repairs</option>
+        <option value="persistent">Over 5% · Stop after three repairs</option>
+        <option value="failure">2% · Keep the answer when repair fails</option>
+      </select>
+    </div>
+    <ol id="preview" aria-label="Planned path" class="graph"></ol>
+    <p id="branch-preview" class="dim small" hidden>Later steps depend on the result.</p>
+    <label for="task" class="lbl">What should Simon work on? <span id="bytes" class="dim small"></span></label>
+    <textarea id="task" rows="4" placeholder="Paste a ticket or describe the task…"></textarea>
+    <div id="fan" class="box" hidden>
+      <label class="lbl" for="workers">Workers <span id="workers-max" class="dim small"></span></label>
+      <input id="workers" type="number" inputmode="numeric" min="1" step="1" aria-describedby="fan-note">
+      <label class="check"><input id="peers" type="checkbox"> Workers may message each other</label>
+      <p class="dim small" id="fan-note"></p>
+    </div>
+    <label class="lbl" for="destination">Where should questions go?</label>
+    <select id="destination"></select>
+    <p id="dest" class="dim small"></p>
+    <div class="row"><button id="start" type="button" class="btn primary">Start run →</button></div>
+    <p id="start-status" role="status" aria-live="polite" class="status"></p>
+    <div id="attempt" class="box" hidden>
+      <p id="attempt-text"></p>
+      <div class="row">
+        <button id="retry" type="button" class="btn">Retry same request</button>
+        <button id="fresh" type="button" class="btn">Use a new ID…</button>
+      </div>
+      <p id="fresh-confirm" class="warn" hidden>A new ID may start a second run if the first is still starting. Check the Runs tab first.
+        <button id="fresh-yes" type="button" class="btn">Yes, use a new ID</button></p>
+    </div>
+  </section>
+  <section id="runs-view" aria-label="Runs" hidden>
+    <p id="runs-note" class="dim small"></p>
+    <p id="runs-status" role="status" aria-live="polite" class="status"></p>
+    <ul id="runs" class="list"></ul>
+  </section>
+  <section id="detail-view" aria-label="Run detail" hidden>
+    <header class="run-header">
+      <div><p id="d-sub" class="dim small"></p><h2 id="d-title" tabindex="-1"></h2></div>
+      <div class="run-tools"><div class="progress"><strong id="position" aria-live="polite"></strong><span id="phase" class="badge"></span></div>
+        <div id="timeline" hidden>
+          <button id="play" class="btn">Play</button>
+          <button id="prev" class="btn" aria-label="Previous recorded step">←</button>
+          <select id="event" aria-label="Recorded step"></select>
+          <button id="advance" class="btn" aria-label="Next recorded step">→</button>
+        </div>
+      </div>
+    </header>
+    <p id="detail-status" role="status" class="status"></p>
+    <div class="journey">
+      <div id="tracker">
+        <div id="canvas" tabindex="0" aria-label="Workflow map">
+          <div class="world"><div id="path" role="group" aria-label="Workflow progress"></div></div>
+        </div>
+        <div class="camera">
+          <div><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="fit" aria-label="Fit workflow">⛶</button></div>
+          <button id="track" aria-pressed="true">◎ Following</button>
+        </div>
+      </div>
+      <div id="split" role="separator" aria-label="Resize workflow map" tabindex="0" aria-valuemin="25" aria-valuemax="75"></div>
+      <aside id="inspector" aria-label="Step inspector">
+        <button id="drawer" aria-controls="scroll dock" aria-expanded="true"><span></span></button>
+        <div id="scroll">
+          <div id="selection">
+            <p class="mono" id="context"></p>
+            <h2 id="step-title"></h2>
+            <div id="visits"></div>
+            <p id="summary"></p>
+            <div id="step-evidence" hidden>
+              <pre id="facts" class="mono"></pre>
+              <details><summary>Run details</summary><pre id="metadata" class="mono"></pre></details>
+            </div>
+            <p id="branch" class="dim small" hidden>Later steps depend on the result.</p>
+          </div>
+          <div id="next">
+            <section id="fanout" hidden aria-label="Fan-out">
+              <h3 id="fan-head"></h3>
+              <p class="dim small" id="fan-sub"></p>
+              <div id="fan-failure" class="warn pre" hidden></div>
+              <div id="fan-groups"></div>
+              <details id="fan-recovery" hidden><summary>Recovery steps</summary><div id="fan-steps"></div></details>
+            </section>
+            <section id="result" hidden><h3 id="result-head"></h3><p class="dim small" id="result-note"></p><p class="pre" id="result-text" tabindex="0"></p></section>
+            <div id="decision" hidden>
+              <b id="dec-head"></b><p id="dec-text" class="pre"></p><p id="dec-hint" class="dim small"></p>
+            </div>
+            <section id="review" hidden>
+              <div id="changes" hidden>
+                <div id="files"></div>
+                <div class="row between">
+                  <button type="button" class="btn" id="explain">Explain diff in chat</button>
+                  <details id="raw"><summary>Full Git diff</summary>
+                    <p class="mono" id="range"></p>
+                    <pre class="pre report" id="patch" tabindex="0"></pre>
+                  </details>
+                </div>
+                <p class="dim small" id="consequence"></p>
+              </div>
+              <p id="review-status" class="status" role="status"></p>
+            </section>
+          </div>
+          <div id="launch-box" class="box" hidden><p id="launch-text" class="pre"></p><div class="row"><button id="check" type="button" class="btn">Check same request</button></div></div>
+          <div id="attachment"><button id="attach" class="btn">Attach step</button>
+            <p id="step-hint" role="status"></p>
+          </div>
+          <details id="evidence"><summary>Run history</summary>
+            <div class="row between"><button id="follow" type="button" class="btn" aria-pressed="true">Return to latest</button></div>
+            <ol id="actions" class="steps"></ol>
+            <p id="trunc" class="dim small" hidden></p>
+            <article id="action" hidden>
+              <h3 id="a-head"></h3>
+              <pre id="a-report" class="pre report" hidden></pre>
+              <div class="row"><button id="draft" type="button" class="btn">Attach to chat</button><span id="draft-status" role="status" aria-live="polite" class="dim small"></span></div>
+              <details id="technical"><summary>Technical details</summary><dl id="a-dl"></dl></details>
+            </article>
+            <details id="location"><summary>Run folder</summary><p id="directory" class="mono"></p></details>
+          </details>
+        </div>
+        <footer id="dock">
+          <div class="row">
+            <button id="latest" class="btn primary">Back to current</button>
+            <div id="live-actions" class="row">
+              <button id="open-chat" type="button" class="btn primary" hidden>Reply in chat →</button>
+              <button type="button" class="btn" id="inspect">Review changes</button>
+              <button type="button" class="btn" id="defer">Decide later</button>
+              <button type="button" class="btn primary" id="approve">Approve and continue</button>
+            </div>
+          </div>
+        </footer>
+      </aside>
+    </div>
+  </section>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+<script src="/graph.js"></script>
+<script src="/map.js"></script>
+<script src="/fan.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

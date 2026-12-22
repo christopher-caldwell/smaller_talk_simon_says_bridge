@@ -1,0 +1,15 @@
+schema_version = 1
+name = "lab-browser"
+start = "browser"
+frozen_project_files = ["adapter.py", "settings.json", "ticket.json"]
+
+[roles.browser]
+kind = "command"
+argv = ["python3", "-B", "adapter.py", "mock-agent"]
+
+[stages.browser]
+worker = "browser"
+instructions = "instructions.md"
+inputs = ["ticket.json"]
+outputs = ["finding.json"]
+on_pass = "complete"

@@ -1,0 +1,52 @@
+schema_version = 1
+name = "checkout-lab"
+purpose = "Scripted checkout bug. Inspect two parallel investigations, a rejected patch, a revision and an approval. No deployment."
+start = "intake"
+frozen_project_files = ["adapter.py", "settings.json", "browser.toml", "orders.toml", "instructions.md"]
+
+[roles.triage]
+kind = "command"
+argv = ["python3", "-B", "adapter.py", "mock-agent"]
+[roles.discovery]
+kind = "command"
+argv = ["python3", "-B", "adapter.py"]
+timeout_seconds = 120
+[roles.worker]
+kind = "command"
+argv = ["python3", "-B", "adapter.py", "mock-agent"]
+[roles.reviewer]
+kind = "command"
+argv = ["python3", "-B", "adapter.py", "mock-agent"]
+[roles.handoff]
+kind = "command"
+argv = ["python3", "-B", "adapter.py"]
+
+[stages.intake]
+worker = "triage"
+instructions = "instructions.md"
+outputs = ["ticket.json"]
+on_pass = "discovery"
+
+[stages.discovery]
+worker = "discovery"
+instructions = "instructions.md"
+inputs = ["ticket.json"]
+outputs = ["evidence.json"]
+on_pass = "build"
+
+[stages.build]
+worker = "worker"
+reviewer = "reviewer"
+max_review_cycles = 2
+approval_required = true
+instructions = "instructions.md"
+inputs = ["evidence.json"]
+outputs = ["guest-checkout.ts"]
+on_pass = "handoff"
+
+[stages.handoff]
+worker = "handoff"
+instructions = "instructions.md"
+inputs = ["guest-checkout.ts"]
+outputs = ["handoff.md"]
+on_pass = "complete"

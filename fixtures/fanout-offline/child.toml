@@ -1,0 +1,15 @@
+schema_version = 1
+name = "fanout-offline-child"
+purpose = "One scoped worker of a fan-out group."
+start = "work"
+frozen_project_files = ["child_worker.py", "instructions.md"]
+
+[roles.worker]
+kind = "command"
+argv = ["python3", "-B", "child_worker.py"]
+timeout_seconds = 300
+
+[stages.work]
+worker = "worker"
+instructions = "instructions.md"
+on_pass = "complete"

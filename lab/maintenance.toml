@@ -1,0 +1,25 @@
+schema_version = 1
+name = "lab-maintenance"
+start = "repair"
+frozen_project_files = ["adapter.py", "settings.json", "games.json", "plan.json"]
+
+[roles.fixer]
+kind = "command"
+argv = ["python3", "-B", "adapter.py", "mock-agent"]
+[roles.verify]
+kind = "command"
+argv = ["python3", "-B", "adapter.py"]
+
+[stages.repair]
+worker = "fixer"
+instructions = "instructions.md"
+inputs = ["games.json"]
+outputs = ["patch.json"]
+on_pass = "verify"
+
+[stages.verify]
+worker = "verify"
+instructions = "instructions.md"
+inputs = ["patch.json"]
+outputs = ["maintenance.json"]
+on_pass = "complete"
