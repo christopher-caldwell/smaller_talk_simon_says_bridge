@@ -84,6 +84,16 @@ def load_config(path):
     return config
 
 
+def check_binding(config, chat, root):
+    """A helper installed for one chat and folder refuses a workspace configured for others."""
+    if chat != config["chat"]:
+        raise Refused(2, "invalid", f"This was installed for chat {chat}. Choose the workspace for that chat "
+                                    "or reinstall from the workspace's own inbox.")
+    root = Path(os.path.realpath(root))
+    if not root.is_dir() or not all(_inside(Path(f["project"]), root) for f in config["workflows"].values()):
+        raise Refused(2, "invalid", f"Every workflow project must be inside {root}.")
+
+
 def trusted_path(value):
     """Absolute tool directories a workflow's commands may resolve, owned by you and not shared-writable."""
     if not isinstance(value, list) or not 1 <= len(value) <= 8:

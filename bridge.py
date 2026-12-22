@@ -332,13 +332,19 @@ def main():
                         metavar=("LABEL", "DIRECTORY"))
     parser.add_argument("--workspace", type=Path, help="workspace config; follows runs started with workspace.py")
     parser.add_argument("--chat", help="chat ID of this binding; must match the workspace config")
+    parser.add_argument("--project-root", type=Path,
+                        help="with --workspace and --chat, require every workflow project inside this folder")
     args = parser.parse_args()
+    if args.project_root and not args.workspace:
+        parser.error("--project-root needs --workspace")
     if not args.run and not args.workspace:
         parser.error("give --workspace and/or --run")
     follow = None
     if args.workspace:
         try:
             config = workspace.load_config(args.workspace)
+            if args.project_root:
+                workspace.check_binding(config, args.chat, args.project_root)
         except workspace.Refused as refusal:
             parser.error(str(refusal))
         if args.chat != config["chat"]:

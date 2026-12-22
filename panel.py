@@ -225,6 +225,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--workspace", required=True, help="absolute path of the workspace config")
     ap.add_argument("--project-root", required=True, help="absolute host folder this panel is configured for")
+    ap.add_argument("--chat", help="installed chat; the workspace must name it and keep every project inside the root")
     ap.add_argument("--inbox-name", default="", help="display label for the configured chat")
     ap.add_argument("--review-checkpoints", action="store_true", help="allow explicit checkpoint review and approval")
     ap.add_argument("--observe", action="append", default=[], metavar="LABEL=RUN_DIR",
@@ -260,6 +261,8 @@ def main(argv=None):
         return fail("The configured project root is not a folder.")
     try:
         config = workspace.load_config(args.workspace)
+        if args.chat is not None:
+            workspace.check_binding(config, args.chat, root)
         panel = Panel(config, Path(root), args.workspace)
         for value in args.observe:
             label, _, directory = value.partition("=")

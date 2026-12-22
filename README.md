@@ -35,6 +35,20 @@ This creates `chat-extension.json` and `panels/simon.json` using the current Pyt
 
 For an existing installation, use a host build with extension threads and database migration 0016. Quit the app, back up the test profile and add `"panel": "simon"` to its `chat-extension.json` alongside the existing binding. Let Smaller Talk migrate its database when it reopens. Keep the original chat ID and storage. Only new paired launches store a destination. Unpaired panels continue using the configured conversation.
 
+## Install from Smaller Talk
+
+In a Smaller Talk build that has `/extension`, this replaces step 3 above. Create the workspace file first (steps 1 and 2), then in that same chat send:
+
+```text
+/extension install /full/path/to/smaller_talk_simon
+```
+
+Choose the workspace file, and Python 3.13 if it was not found. Both helpers refuse a workspace whose `chat` is not the chat you installed from, or whose workflow projects are outside that chat's project folder. The error names the chat ID to use. Restart Smaller Talk. An existing manual setup reserves the same IDs. To switch, quit Smaller Talk, move both manual manifests to a backup folder outside the profile, reopen the app and install from the original inbox. Keep the workspace and run data in place.
+
+History sharing is off unless you turn it on in the review. The managed panel enables checkpoint review. Each approval still requires an explicit decision for the displayed checkpoint.
+
+`python3.13 -B package.py OUT [--secret-key KEY --public-key PUB]` builds the archive. Supply both keys to sign and verify it for GitHub. Use a dedicated Minisign Ed25519 key (generate with `minisign -G -E` on Minisign 2). Keep the private key outside the output folder. Publish only the archive, its `.minisig` signature and `smaller-talk-extension.pub`. No signed release of this bridge is published. `python3.13 -B test_package.py` checks the package offline.
+
 ## Individual runs
 
 Start a trusted workflow externally. For a provider-free trial, use the [clarification example](fixtures/clarification/README.md) in a clean Git project containing its files at the root. Leave the planner waiting for an answer.
