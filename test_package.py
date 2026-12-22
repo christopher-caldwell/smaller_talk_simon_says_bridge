@@ -30,9 +30,10 @@ def check(root):
     with tarfile.open(package.build(root / "release", HERE / "package.py")) as archive:
         release = json.load(archive.extractfile("extension.json"))
         assert not any(s["name"] == "simon" for s in release["settings"])
-        reference = archive.extractfile("assistant-reference.md").read()
-        assert len(reference) <= 2048 and b"docs/implementation/authoring-guide.md" in reference
-        assert b"bin/simon-says" in reference
+        skill = archive.extractfile("skills/simon/SKILL.md").read()
+        assert skill.startswith(b"---\nname: simon\ndescription: ")
+        assert b"docs/implementation/authoring-guide.md" in skill and b"bin/simon-says" in skill
+        assert "assistant-reference.md" not in archive.getnames()
         assert archive.getmember("bin/simon-says").mode == 0o755
         assert all("{package}/bin/simon-says" in release[k]["args"] for k in ("panel", "chat"))
         assert set(archive.getnames()) == {"extension.json", *release["files"]}

@@ -25,7 +25,11 @@ Already installed? Use `/extension update simon`. Updates keep your existing wor
 
 ### Ask your assistant to build a workflow
 
-With Smaller Talk 0.7.0 or later and bridge 0.2.1 or later, ask in any chat in the installation project. For example, “Build a Simon Says workflow that turns my notes into a weekly summary. Validate it and show me how to run it.” The assistant receives a [short reference](assistant-reference.md) and the installed package location. The reference links to the [workflow authoring guide](https://github.com/christopher-caldwell/simon_says/blob/b6f579b4c602a7a8afd47f017dcc16862cc510d0/docs/implementation/authoring-guide.md) for the included engine. Reading the online guide requires network access. No separate Simon installation is needed for the GitHub package.
+During install or update, choose **Codex**, **Claude**, both or neither under **Install assistant skill**. This requires Smaller Talk 1.0.0 or later. Each selected assistant can discover [the Simon skill](skills/simon/SKILL.md) in all projects, including outside Smaller Talk. No workflow history sharing is required.
+
+Ask “Build a Simon Says workflow that turns my notes into a weekly summary” or select `$simon` in Smaller Talk. The skill explains how to find the bundled executable and the [matching authoring guide](https://github.com/christopher-caldwell/simon_says/blob/b6f579b4c602a7a8afd47f017dcc16862cc510d0/docs/implementation/authoring-guide.md). The full guide is online.
+
+Use `/extension update simon` to change your choices. Turning off or removing the extension disconnects its managed skills. Restart existing assistant sessions to refresh their skills.
 
 ## Ownership
 
