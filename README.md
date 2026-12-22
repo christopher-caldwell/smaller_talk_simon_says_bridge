@@ -21,7 +21,11 @@ On an Apple Silicon Mac, use [Smaller Talk 0.6.0 or later](https://github.com/ch
 
 To use your own workflow, put its Git folder directly inside the project and reopen the panel. Simon looks for `workflow.toml` in the project itself and in each immediate Git subfolder. Choose **New run** to start one you trust. Workflows can run programs on your Mac.
 
-Already installed? Use `/extension update simon`. Updates keep your existing workspace file. For a new install with an existing setup, choose that file under **Show details** in the original chat. Sharing with your assistant is off by default.
+Already installed? Use `/extension update simon`. Updates keep your existing workspace file. For a new install with an existing setup, choose that file under **Show details** in the original chat. Sharing workflow activity with your assistant is off by default.
+
+### Ask your assistant to build a workflow
+
+With Smaller Talk 0.7.0 or later and bridge 0.2.1 or later, ask in any chat in the installation project. For example, “Build a Simon Says workflow that turns my notes into a weekly summary. Validate it and show me how to run it.” The assistant receives a [short reference](assistant-reference.md) and the installed package location. The reference links to the [workflow authoring guide](https://github.com/christopher-caldwell/simon_says/blob/b6f579b4c602a7a8afd47f017dcc16862cc510d0/docs/implementation/authoring-guide.md) for the included engine. Reading the online guide requires network access. No separate Simon installation is needed for the GitHub package.
 
 ## Ownership
 
