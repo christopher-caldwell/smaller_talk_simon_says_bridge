@@ -27,6 +27,12 @@ def check(root):
         sorted(["extension.json", *manifest["files"]])
     assert sorted(p.name for p in (HERE / "panel_web").iterdir()) == \
         sorted(f.removeprefix("panel_web/") for f in manifest["files"] if f.startswith("panel_web/"))
+    with tarfile.open(package.build(root / "release", HERE / "package.py")) as archive:
+        release = json.load(archive.extractfile("extension.json"))
+        assert not any(s["name"] == "simon" for s in release["settings"])
+        assert archive.getmember("bin/simon-says").mode == 0o755
+        assert all("{package}/bin/simon-says" in release[k]["args"] for k in ("panel", "chat"))
+        assert set(archive.getnames()) == {"extension.json", *release["files"]}
     # The listed files are enough to import both helpers.
     for helper in ("bridge.py", "panel.py"):
         done = run([copy / helper, "--help"])
@@ -53,6 +59,14 @@ def check(root):
         opened = json.dumps(dict(type="open", protocol=1, project=str(projects))).encode() + b"\n"
         return run([copy / "panel.py", "--workspace", path, "--project-root", projects, *extra], opened)
 
+    # Both helpers can start from the package with just the host's project and chat.
+    data = root / "profile data"
+    options = ("--data", data, "--simon", sys.executable)
+    assert bridge("", CHAT, "--project-root", projects, *options).returncode == 0
+    assert b'"ready"' in panel("", "--chat", CHAT, *options).stdout
+    assert not data.exists()
+    assert (copy / "fixtures/fanout-offline/workflow.toml").is_file()
+
     good = config(projects / "one")
     done = bridge(good, CHAT, "--project-root", projects)
     assert done.returncode == 0, done.stderr
@@ -60,6 +74,11 @@ def check(root):
     for done in (bridge(good, OTHER, "--project-root", projects), panel(good, "--chat", OTHER)):
         assert done.returncode != 0
         assert b"installed for chat " + OTHER.encode() in done.stderr, done.stderr
+
+    # An existing setup always takes precedence and keeps its original binding.
+    assert b'"ready"' in panel(good, "--chat", CHAT, *options).stdout
+    assert bridge(good, OTHER, "--project-root", projects, *options).returncode != 0
+    assert panel(good, "--chat", OTHER, *options).returncode != 0
 
     stray = config(outside)
     for done in (bridge(stray, CHAT, "--project-root", projects), panel(stray, "--chat", CHAT)):

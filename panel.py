@@ -223,6 +223,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--data", type=Path, help="private extension data folder")
+    ap.add_argument("--simon", type=Path, help="Simon Says executable for automatic setup")
     ap.add_argument("--workspace", required=True, help="absolute path of the workspace config")
     ap.add_argument("--project-root", required=True, help="absolute host folder this panel is configured for")
     ap.add_argument("--chat", help="installed chat; the workspace must name it and keep every project inside the root")
@@ -241,7 +243,7 @@ def main(argv=None):
         print(text, file=sys.stderr)
         return code
 
-    if not (os.path.isabs(args.workspace) and os.path.isabs(args.project_root)):
+    if not os.path.isabs(args.project_root) or (args.workspace and not os.path.isabs(args.workspace)):
         return fail("Panel arguments must be absolute paths.")
     line = sys.stdin.buffer.readline(MAX_LINE + 1)
     if not line:
@@ -260,9 +262,12 @@ def main(argv=None):
     if not os.path.isdir(root):
         return fail("The configured project root is not a folder.")
     try:
-        config = workspace.load_config(args.workspace)
-        if args.chat is not None:
-            workspace.check_binding(config, args.chat, root)
+        if args.workspace:
+            config = workspace.load_config(args.workspace)
+            if args.chat is not None:
+                workspace.check_binding(config, args.chat, root)
+        else:
+            config = workspace.automatic_config(root, args.chat, args.data, args.simon)
         panel = Panel(config, Path(root), args.workspace)
         for value in args.observe:
             label, _, directory = value.partition("=")

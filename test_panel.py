@@ -126,6 +126,42 @@ def launch_dirs(storage):
     return sorted(p.name for p in base.iterdir()) if base.exists() else []
 
 
+def check_first_use(simon, root):
+    host, data = root / "Book Club", root / "Private data"
+    host.mkdir()
+    options = ("--data", data, "--simon", simon, "--chat", CHAT)
+    panel = Panel("", host, options=options, focus=0, threads=[], chat=CHAT)
+    try:
+        info = panel.get("/api/state")[1]
+        assert info["automatic"] and info["workflows"][0]["example"] and not data.exists()
+        key = panel.post("/api/attempt", {})[1]["id"]
+        r = panel.post("/api/start", dict(attempt=key, workflow=workspace.EXAMPLE,
+                                          task="Example", focus=0, chat="new"))[1]
+        assert r["result"] == "started", r
+        completed = settle(panel, r["launch"], "complete")
+        folder = Path(completed["run_dir"])
+        assert folder.is_relative_to(data)
+        result = json.loads((folder / "worktree/fanout.json").read_text())
+        assert len(result["members"]) == 3 and result["exchanges"]["unresolved"] == 0
+        assert json.loads((folder.parent / "request.json").read_text())["destination"] == "new"
+        assert not list(host.iterdir())
+    finally:
+        panel.close()
+
+    git_project(host / "First meeting")
+    (host / "Alias").symlink_to(host / "First meeting")
+    (host / "workspace.json").write_text("ignore this project-supplied config")
+    reopened = Panel("", host, options=options)
+    try:
+        flows = reopened.get("/api/state")[1]["workflows"]
+        assert [f["label"] for f in flows] == ["First meeting", "Three-worker example"]
+        assert reopened.get("/api/runs")[1]["runs"][0]["launch"] == r["launch"]
+        _, started = start(reopened, flows[0]["key"], "Choose a target")
+        settle(reopened, started["launch"], "awaiting_clarification")
+    finally:
+        reopened.close()
+
+
 def check(simon, root):
     host = root / "host"
     a, b, outside = host / "a", host / "b", root / "elsewhere"
@@ -485,6 +521,7 @@ if __name__ == "__main__":
     assert sys.version_info[:2] >= (3, 13), "run with python3.13"
     simon = Path(sys.argv[1]).resolve(strict=True)
     with tempfile.TemporaryDirectory() as temp:
+        check_first_use(simon, Path(temp).resolve())
         check(simon, Path(temp).resolve())
     print("Panel: mismatch, trust, start/duplicate/uncertain/failed, browse filtering, decision, "
           "pinned identity, draft, isolation, EOF and controller survival passed.")

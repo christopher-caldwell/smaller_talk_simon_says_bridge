@@ -117,3 +117,8 @@ dd { margin:0 }
 #actions { max-height:32vh; overflow:auto }
 #follow { font-size:12px }
 #result-text{max-height:min(46vh,420px);overflow:auto}
+
+#welcome p + p { margin-top:12px }
+#example-help { margin-top:24px; font-size:13px }
+#example-help p { margin-top:10px }
+#workflow-source { margin-top:16px }
