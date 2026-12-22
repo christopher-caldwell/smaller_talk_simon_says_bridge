@@ -3,7 +3,7 @@
   "id": "simon",
   "name": "Simon Says",
   "version": "0.2.0",
-  "description": "Run workflows and follow their progress in chat.",
+  "description": "Run a workflow and follow each step without leaving Smaller Talk.",
   "protocols": { "panel": 1, "chat": 1 },
   "files": [
     "bridge.py",
@@ -42,7 +42,7 @@
       "name": "python",
       "label": "Python 3.13 or later",
       "kind": "executable",
-      "suggest": ["/opt/homebrew/bin/python3.13", "/usr/local/bin/python3.13", "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13", "/opt/homebrew/bin/python3.14", "/usr/local/bin/python3.14", "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14"]
+      "suggest": ["/opt/homebrew/bin/python3.13", "/usr/local/bin/python3.13", "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13", "/opt/homebrew/bin/python3.14", "/usr/local/bin/python3.14", "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14", "/opt/homebrew/bin/python3.15", "/usr/local/bin/python3.15", "/Library/Frameworks/Python.framework/Versions/3.15/bin/python3.15"]
     }
   ],
   "panel": {

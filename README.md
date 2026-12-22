@@ -4,32 +4,24 @@
 
 Run workflows in Smaller Talk and follow their progress in chat. Simon can ask questions along the way. You decide whether to approve a checkpoint separately.
 
-## Try the simpler setup
+## Install Simon Says
 
-This branch needs the matching Smaller Talk preview. The public 0.5.0 app uses the [earlier setup](#install-from-github-with-smaller-talk-050).
+On an Apple Silicon Mac, use [Smaller Talk 0.6.0 or later](https://github.com/christopher-caldwell/smaller_talk/releases/latest). You’ll need [Python 3.13 or later](https://www.python.org/downloads/macos/) and [Git](https://git-scm.com/install/mac/) on your Mac. The signed download includes Simon Says.
 
-You’ll need [Simon Says](https://github.com/christopher-caldwell/simon_says), Python 3.13 or later and Git on your Mac.
-
-1. Open a saved project chat. Send `/extension install` and choose this bridge folder.
-2. Check the project name and choose **Install** if you trust the extension. Smaller Talk finds Simon and Python in common locations. If it asks, choose the missing program.
-3. Quit and reopen Smaller Talk. In the same project, choose **Pane layout → Open Simon Says**.
-4. Choose **Run example** if the project is empty. A new chat shows three workers sharing a task. The example uses no AI credits and keeps all its files outside your project.
-
-To use your own workflow, put its Git folder directly inside the project and reopen the panel. Simon looks for `workflow.toml` in the project itself and in each immediate Git subfolder. Choose **New run** to start one you trust. Workflows can run programs on your Mac.
-
-Already have a [workspace file](#workspace-launches)? Choose it under **Show details** when installing from its original chat. Updates keep a file you previously chose. The file determines which workflows, tools and saved runs appear. Sharing updates with your assistant stays off unless you turn it on.
-
-## Install from GitHub with Smaller Talk 0.5.0
-
-The [released app](https://github.com/christopher-caldwell/smaller_talk/releases/tag/v0.5.0) and bridge 0.1.0 require a workspace file. Use **Copy chat ID** in a saved project chat to [prepare that file](#workspace-launches), then send this command in the same chat.
+1. Open a chat in a project that has a folder on your Mac. A new chat works too.
+2. Paste this into the Smaller Talk message box and press Return.
 
 ```text
 /extension install https://github.com/christopher-caldwell/smaller_talk_simon_says_bridge
 ```
 
-Choose your workspace file and Python interpreter. Verify the [public signing key](release.pub) (Minisign ID `3C95A6B83E291988`) and install only if you trust the source. Quit and reopen Smaller Talk, then choose **Pane layout → Open Simon Says** and **New run**.
+3. Check the project and publisher. Choose **Install** if you trust the extension.
+4. Quit Smaller Talk with **⌘Q** and reopen it. In that project, choose **Pane layout → Open Simon Says**.
+5. Choose **Run example** in a project without workflows. Watch three workers share a task in a new chat. It runs offline, uses no AI credits and leaves your project files alone.
 
-Use `/extension list` to see what’s installed, `/extension update simon` to review an update and `/extension uninstall simon` to remove the extension. Changes apply the next time you open Smaller Talk. [Smaller Talk remembers the installation source](https://github.com/christopher-caldwell/smaller_talk/blob/v0.5.0/docs/extension-install.md) even after removal. Use a separate profile for a local preview if you already installed from GitHub.
+To use your own workflow, put its Git folder directly inside the project and reopen the panel. Simon looks for `workflow.toml` in the project itself and in each immediate Git subfolder. Choose **New run** to start one you trust. Workflows can run programs on your Mac.
+
+Already installed? Use `/extension update simon`. Updates keep your existing workspace file. For a new install with an existing setup, choose that file under **Show details** in the original chat. Sharing with your assistant is off by default.
 
 ## Ownership
 
@@ -66,9 +58,9 @@ For an existing installation, use a host build with extension threads and databa
 
 ## Local packages and releases
 
-For a local install, replace the URL with the absolute path of this checkout. A manual installation reserves the same IDs. To switch from manual setup, quit the app, move both manual manifests to a backup folder outside the profile, then reopen and install from the original inbox. Keep the workspace and run data in place.
+Local checkouts require a separate Simon executable. For a local install, replace the URL with the absolute path of this checkout. A manual installation reserves the same IDs. To switch from manual setup, quit the app, move both manual manifests to a backup folder outside the profile, then reopen and install from the original inbox. Keep the workspace and run data in place.
 
-`python3.13 -B package.py OUT [--secret-key KEY --public-key PUB]` builds the archive. Supply both keys to sign and verify it for GitHub. Use a dedicated Minisign Ed25519 key (generate with `minisign -G -E` on Minisign 2). Keep the private key outside the output folder. Publish only the archive, its `.minisig` signature and `smaller-talk-extension.pub`. `python3.13 -B test_package.py` checks the package offline.
+`python3.13 -B package.py OUT --simon PATH [--secret-key KEY --public-key PUB]` builds the archive. Supply both keys to sign and verify it for GitHub. Use a dedicated Minisign Ed25519 key (generate with `minisign -G -E` on Minisign 2). Keep the private key outside the output folder. Publish only the archive, its `.minisig` signature and `smaller-talk-extension.pub`. `python3.13 -B test_package.py` checks the package offline.
 
 ## Individual runs
 

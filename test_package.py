@@ -27,6 +27,12 @@ def check(root):
         sorted(["extension.json", *manifest["files"]])
     assert sorted(p.name for p in (HERE / "panel_web").iterdir()) == \
         sorted(f.removeprefix("panel_web/") for f in manifest["files"] if f.startswith("panel_web/"))
+    with tarfile.open(package.build(root / "release", HERE / "package.py")) as archive:
+        release = json.load(archive.extractfile("extension.json"))
+        assert not any(s["name"] == "simon" for s in release["settings"])
+        assert archive.getmember("bin/simon-says").mode == 0o755
+        assert all("{package}/bin/simon-says" in release[k]["args"] for k in ("panel", "chat"))
+        assert set(archive.getnames()) == {"extension.json", *release["files"]}
     # The listed files are enough to import both helpers.
     for helper in ("bridge.py", "panel.py"):
         done = run([copy / helper, "--help"])
