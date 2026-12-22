@@ -213,10 +213,11 @@ class Launched(Run):
             if not (isinstance(group, dict) and group.get("id") == gid and type(group.get("workers")) is int
                     and isinstance(group.get("members"), list)):
                 continue
+            group_name = "The team" if self.workflow == workspace.EXAMPLE else gid
             if gid not in self.groups:
                 self.groups[gid] = {"summary": False}
                 count = group["workers"]
-                self.event(gid + ".fanout", f'{gid} has {count} {"worker" if count == 1 else "workers"}. '
+                self.event(gid + ".fanout", f'{group_name} has {count} {"worker" if count == 1 else "workers"}. '
                            f'Peer messages are {"on" if group.get("peers") else "off"}.')
             ids = [m.get("id") for m in group["members"] if isinstance(m, dict)]
             for member in ids:
@@ -243,7 +244,7 @@ class Launched(Run):
                 answered = sum(e.get("kind") in ("answer", "unresolved") for e in rows)
                 questions = "question" if asked == 1 else "questions"
                 replies = "reply" if answered == 1 else "replies"
-                self.event(gid + ".summary", f"{gid} finished with {asked} {questions} and {answered} {replies}.")
+                self.event(gid + ".summary", f"{group_name} finished with {asked} {questions} and {answered} {replies}.")
 
     def answer(self, message):
         try:
@@ -317,10 +318,16 @@ class Workspace:
             if request["chat"] != self.config["chat"] or workspace.launch_id(request["id"]) != name:
                 continue
             flow = self.config["workflows"].get(request["workflow"])
+            if not flow and "automatic" in self.config:
+                # A workflow may have been added since the background helper started.
+                flows = workspace.project_flows(self.config["automatic"], self.config["storage"].parent / "example")
+                flow = flows.get(request["workflow"])
             if (not flow or entry.joinpath("run").is_symlink() or not workspace.ID.fullmatch(request["id"])
                     or any(request.get(key) != flow[key] for key in ("template", "project"))):
                 continue
             run = Launched(self.simon, entry, request, workspace.child_env(self.config, flow["template"]))
+            if "automatic" in self.config:
+                run.label = workspace.workflow_title(request["workflow"], request["project"])
             run.registry = runs
             runs[run.prefix] = run
 
@@ -330,21 +337,27 @@ def main():
     parser.add_argument("--simon", type=Path, help="required unless --workspace supplies it")
     parser.add_argument("--run", nargs=2, action="append", default=[],
                         metavar=("LABEL", "DIRECTORY"))
-    parser.add_argument("--workspace", type=Path, help="workspace config; follows runs started with workspace.py")
+    parser.add_argument("--data", type=Path, help="private extension data folder")
+    parser.add_argument("--workspace", help="workspace config; follows runs started with workspace.py")
     parser.add_argument("--chat", help="chat ID of this binding; must match the workspace config")
     parser.add_argument("--project-root", type=Path,
                         help="with --workspace and --chat, require every workflow project inside this folder")
     args = parser.parse_args()
-    if args.project_root and not args.workspace:
-        parser.error("--project-root needs --workspace")
-    if not args.run and not args.workspace:
+    if args.project_root and not (args.workspace or args.data):
+        parser.error("--project-root needs --workspace or --data")
+    if not args.run and not args.workspace and not args.data:
         parser.error("give --workspace and/or --run")
     follow = None
-    if args.workspace:
+    if args.workspace or args.data:
         try:
-            config = workspace.load_config(args.workspace)
-            if args.project_root:
-                workspace.check_binding(config, args.chat, args.project_root)
+            if args.workspace:
+                config = workspace.load_config(args.workspace)
+                if args.project_root:
+                    workspace.check_binding(config, args.chat, args.project_root)
+                if args.data:
+                    args.simon = config["simon"]  # Preserve the original custom installation.
+            else:
+                config = workspace.automatic_config(args.project_root, args.chat, args.data, args.simon)
         except workspace.Refused as refusal:
             parser.error(str(refusal))
         if args.chat != config["chat"]:

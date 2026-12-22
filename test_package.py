@@ -53,6 +53,14 @@ def check(root):
         opened = json.dumps(dict(type="open", protocol=1, project=str(projects))).encode() + b"\n"
         return run([copy / "panel.py", "--workspace", path, "--project-root", projects, *extra], opened)
 
+    # Both helpers can start from the package with just the host's project and chat.
+    data = root / "profile data"
+    options = ("--data", data, "--simon", sys.executable)
+    assert bridge("", CHAT, "--project-root", projects, *options).returncode == 0
+    assert b'"ready"' in panel("", "--chat", CHAT, *options).stdout
+    assert not data.exists()
+    assert (copy / "fixtures/fanout-offline/workflow.toml").is_file()
+
     good = config(projects / "one")
     done = bridge(good, CHAT, "--project-root", projects)
     assert done.returncode == 0, done.stderr
@@ -60,6 +68,11 @@ def check(root):
     for done in (bridge(good, OTHER, "--project-root", projects), panel(good, "--chat", OTHER)):
         assert done.returncode != 0
         assert b"installed for chat " + OTHER.encode() in done.stderr, done.stderr
+
+    # An existing setup always takes precedence and keeps its original binding.
+    assert b'"ready"' in panel(good, "--chat", CHAT, *options).stdout
+    assert bridge(good, OTHER, "--project-root", projects, *options).returncode != 0
+    assert panel(good, "--chat", OTHER, *options).returncode != 0
 
     stray = config(outside)
     for done in (bridge(stray, CHAT, "--project-root", projects), panel(stray, "--chat", CHAT)):

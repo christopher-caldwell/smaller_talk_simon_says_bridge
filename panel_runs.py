@@ -63,7 +63,8 @@ class Panel:
         # Trusted tool directories reach the commands Simon starts; the base environment is otherwise fixed.
         self.env = {**ENV, "PATH": ":".join(config.get("path", []) + [ENV["PATH"]])}
         self.launches = config["storage"] / "launches"
-        self.flows = {k: f for k, f in config["workflows"].items() if workspace._inside(Path(f["project"]), root)}
+        self.flows = {k: f for k, f in config["workflows"].items() if workspace._inside(Path(f["project"]), root)
+                      or (config.get("automatic") == root and k == workspace.EXAMPLE)}
         self.observed = {}
         self.issued = {}  # attempt IDs this session issued; insertion-ordered, bounded
         self.lock = threading.Lock()
@@ -141,22 +142,29 @@ class Panel:
     def info(self):
         flows = []
         for key, flow in sorted(self.flows.items()):
+            if self.config.get("automatic") and key == workspace.EXAMPLE:
+                flows.append({"key": key, "example": True, "label": "Three-worker example", "steps": []})
+                continue
             head = {}
             name = purpose = ""
             digest = ""
             try:
-                raw = Path(flow["template"]).read_bytes()[: 1 << 20]
-                digest = hashlib.sha256(raw).hexdigest()[:12]
-                head = tomllib.loads(raw.decode("utf-8"))
+                text = workspace.read_text(Path(flow["template"]), 1 << 20)
+                if text is not None:
+                    digest = hashlib.sha256(text.encode()).hexdigest()[:12]
+                    head = tomllib.loads(text)
                 name, purpose = clean(head.get("name"), 80), clean(head.get("purpose"), 200)
             except (OSError, ValueError, UnicodeError):
                 pass
             rel = os.path.relpath(flow["project"], self.root)
             fan = workspace.fanout_info(flow["template"], flow["project"])
-            flows.append({"key": key, "steps": preview_steps(head), "name": name, "purpose": purpose, "template": flow["template"],
+            label = workspace.workflow_title(key, flow["project"]) if self.config.get("automatic") else key
+            flows.append({"key": key, "label": label, "steps": preview_steps(head), "name": name, "purpose": purpose, "template": flow["template"],
                           "project": flow["project"], "project_rel": "." if rel == "." else rel, "sha": digest,
                           "fanout": fan and {k: fan[k] for k in ("max_workers", "defaults", "error") if k in fan}})
-        return {"workspace": self.root.name or str(self.root), "root": str(self.root),
+        if self.config.get("automatic"):
+            flows.sort(key=lambda f: (bool(f.get("example")), f["label"].casefold()))
+        return {"automatic": "automatic" in self.config, "workspace": self.root.name or str(self.root), "root": str(self.root),
                 "config": os.path.basename(self.config_path), "chat": self.chat, "workflows": flows,
                 "inbox": self.inbox, "can_route": self.threads is not None, **self.focus_info(),
                 "threads": self.threads, "selected_thread": self.selected_thread, "max_task": workspace.MAX_TASK}
@@ -295,6 +303,8 @@ class Panel:
         phase, error, run = self.phase(entry)
         row = {"launch": name, "workflow": request["workflow"], "id": request["id"], "created": created,
                "phase": phase}
+        if self.config.get("automatic"):
+            row["workflow"] = workspace.workflow_title(request["workflow"], request["project"])
         task = workspace.verified_task(entry, request)
         if task:
             if row["workflow"] == "magic-lab" and "\n" in task:

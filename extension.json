@@ -2,7 +2,8 @@
   "schema": 1,
   "id": "simon",
   "name": "Simon Says",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "description": "Run workflows and follow their progress in chat.",
   "protocols": { "panel": 1, "chat": 1 },
   "files": [
     "bridge.py",
@@ -18,15 +19,30 @@
     "panel_web/map.css",
     "panel_web/graph.js",
     "panel_web/fan.js",
-    "panel_web/fan.css"
+    "panel_web/fan.css",
+    "fixtures/fanout-offline/child.toml",
+    "fixtures/fanout-offline/child_worker.py",
+    "fixtures/fanout-offline/coordinator.py",
+    "fixtures/fanout-offline/fanout-input.json",
+    "fixtures/fanout-offline/fanout.toml",
+    "fixtures/fanout-offline/instructions.md",
+    "fixtures/fanout-offline/scenario.json",
+    "fixtures/fanout-offline/verify.py",
+    "fixtures/fanout-offline/workflow.toml"
   ],
   "settings": [
-    { "name": "workspace", "label": "Workspace file", "kind": "file" },
+    { "name": "workspace", "label": "Existing setup file", "kind": "file", "optional": true },
+    {
+      "name": "simon",
+      "label": "Simon Says",
+      "kind": "executable",
+      "suggest": ["~/.local/bin/simon-says", "~/.cargo/bin/simon-says", "/opt/homebrew/bin/simon-says", "/usr/local/bin/simon-says"]
+    },
     {
       "name": "python",
-      "label": "Python 3.13",
+      "label": "Python 3.13 or later",
       "kind": "executable",
-      "suggest": ["/opt/homebrew/bin/python3.13", "/usr/local/bin/python3.13"]
+      "suggest": ["/opt/homebrew/bin/python3.13", "/usr/local/bin/python3.13", "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13", "/opt/homebrew/bin/python3.14", "/usr/local/bin/python3.14", "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14"]
     }
   ],
   "panel": {
@@ -35,7 +51,9 @@
     "command": "{setting:python}",
     "args": [
       "-B", "{package}/panel.py",
-      "--workspace", "{setting:workspace}",
+      "--workspace={setting:workspace}",
+      "--data", "{data}",
+      "--simon", "{setting:simon}",
       "--project-root", "{project}",
       "--chat", "{chat}",
       "--inbox-name", "{chat_title}",
@@ -48,7 +66,9 @@
     "command": "{setting:python}",
     "args": [
       "-B", "{package}/bridge.py",
-      "--workspace", "{setting:workspace}",
+      "--workspace={setting:workspace}",
+      "--data", "{data}",
+      "--simon", "{setting:simon}",
       "--chat", "{chat}",
       "--project-root", "{project}"
     ]

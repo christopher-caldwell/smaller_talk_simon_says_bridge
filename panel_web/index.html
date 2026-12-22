@@ -18,9 +18,16 @@
     <button id="tab-start" type="button" class="tab">＋ New run</button>
   </nav>
   <section id="start-view" aria-label="Start a run">
-    <h2>Start a run</h2>
-    <label for="flows" class="lbl">Workflow</label>
-    <select id="flows"></select>
+    <h2 id="start-title">Start a run</h2>
+    <div id="workflow-picker">
+      <label for="flows" class="lbl">Workflow</label>
+      <select id="flows"></select>
+    </div>
+    <div id="welcome" hidden>
+      <p>Watch three workers split a task, ask each other questions and bring their results together.</p>
+      <p class="dim">This example runs on your Mac in a new chat. It uses no AI credits and leaves your project files alone.</p>
+    </div>
+    <div id="run-options">
     <p class="dim" id="purpose"></p>
     <div id="lab" hidden>
       <label class="lbl" for="scenario">Test scenario</label>
@@ -46,7 +53,14 @@
     <label class="lbl" for="destination">Where should questions go?</label>
     <select id="destination"></select>
     <p id="dest" class="dim small"></p>
+    <p id="workflow-source" class="warn small" hidden></p>
+    </div>
     <div class="row"><button id="start" type="button" class="btn primary">Start run →</button></div>
+    <details id="example-help" hidden>
+      <summary>How do I use my own workflow?</summary>
+      <p>Ask your assistant to create a Simon workflow in this project. If you already have one, put its folder here and reopen the panel.</p>
+      <p class="dim small">Simon looks for workflow.toml in the project folder or one folder below it. Each workflow needs its own Git repository.</p>
+    </details>
     <p id="start-status" role="status" aria-live="polite" class="status"></p>
     <div id="attempt" class="box" hidden>
       <p id="attempt-text"></p>

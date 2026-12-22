@@ -15,8 +15,10 @@ import os
 import pwd
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 FANOUT_ARGV = ["simon-says", "fanout", "run", "--config"]
@@ -92,6 +94,88 @@ def check_binding(config, chat, root):
     root = Path(os.path.realpath(root))
     if not root.is_dir() or not all(_inside(Path(f["project"]), root) for f in config["workflows"].values()):
         raise Refused(2, "invalid", f"Every workflow project must be inside {root}.")
+
+
+# Automatic installs only look for workflow definitions. Never load a program,
+# a tool search path or a workspace configuration from the user's project.
+EXAMPLE = "three-workers-example"
+
+
+def project_flows(root, example):
+    flows = {}
+    try:
+        children = sorted(root.iterdir())
+    except OSError:
+        children = []
+    for folder in [root, *children]:
+        if folder != root and (folder.name.startswith(".") or folder.is_symlink() or not folder.is_dir()):
+            continue
+        template = folder / "workflow.toml"
+        git = folder / ".git"
+        if template.is_symlink() or not template.is_file() or git.is_symlink() or not git.exists():
+            continue
+        # Key by the relative location, so adding or renaming a sibling never remaps an existing run.
+        key = "project" if folder == root else "folder-" + launch_id(folder.name)
+        flows[key] = {"template": str(template), "project": str(folder)}
+    if not flows or example.is_dir():
+        flows[EXAMPLE] = {"template": str(example / "workflow.toml"), "project": str(example)}
+    return flows
+
+
+def workflow_title(key, project):
+    if key == EXAMPLE:
+        return "Three workers"
+    return " ".join(Path(project).name.split())[:40]
+
+
+def automatic_config(root, chat, data, simon):
+    if not chat or not CHAT.fullmatch(chat) or not root or not data or not simon:
+        raise Refused(2, "invalid", "Open Simon Says from the project you installed it in.")
+    root = _abs(str(root), "project")
+    data = _abs(str(data), "settings")
+    simon = _abs(str(simon), "Simon Says")
+    if not root.is_dir() or _inside(data, root) or _inside(root, data):
+        raise Refused(2, "invalid", "Choose a project folder separate from your app data.")
+    if not simon.is_file() or not os.access(simon, os.X_OK):
+        raise Refused(2, "invalid", "Choose the Simon Says program on your Mac.")
+    base = data / launch_id(chat + "/" + str(root))
+    flows = project_flows(root, base / "example")
+    return {"chat": chat, "simon": simon, "storage": base / "runs", "workflows": flows,
+            "automatic": root, "path": [str(base / "tools")]}
+
+
+def prepare_automatic(config, key):
+    """Prepare only on Start. Nothing in a user's project is created or committed here."""
+    root = config["automatic"]
+    base = config["storage"].parent
+    if key != EXAMPLE and project_flows(root, base / "example").get(key) != config["workflows"][key]:
+        raise Refused(2, "invalid", "This workflow moved. Reopen the panel to refresh the list.")
+    base.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+    private_dir(base)
+    python = private_dir(base / "tools") / "python3"
+    with open(base / ".setup", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not python.is_symlink() or os.readlink(python) != sys.executable:
+            tmp = python.with_name(".python3")
+            tmp.unlink(missing_ok=True)
+            tmp.symlink_to(sys.executable)
+            os.replace(tmp, python)
+        example = base / "example"
+        if key != EXAMPLE or example.is_dir():
+            return
+        # Create the example in isolation. Publish only a complete Git baseline.
+        with tempfile.TemporaryDirectory(dir=base) as temp:
+            repo = Path(temp) / "example"
+            shutil.copytree(Path(__file__).parent / "fixtures/fanout-offline", repo)
+            try:
+                for args in (["init", "-q"], ["add", "."], ["-c", "user.name=Simon Says",
+                        "-c", "user.email=example@example.invalid", "-c", "commit.gpgSign=false",
+                        "commit", "-qm", "Three-worker example"]):
+                    subprocess.run(["/usr/bin/git", "-c", "core.hooksPath=/dev/null", *args],
+                                   cwd=repo, check=True, capture_output=True, timeout=10)
+            except (OSError, subprocess.SubprocessError):
+                raise Refused(2, "invalid", "Simon needs Git to run this example. Install Git and try again.")
+            repo.rename(example)
 
 
 def trusted_path(value):
@@ -324,6 +408,8 @@ def start(config, idem, key, task, wait=30.0, *, destination=None, fanout=None):
         raise Refused(2, "invalid", "task must be UTF-8")
     if not text.strip() or len(task) > MAX_TASK or "\0" in text:
         raise Refused(2, "invalid", f"task must be nonblank, contain no NUL and be at most {MAX_TASK} bytes")
+    if "automatic" in config:
+        prepare_automatic(config, key)
     flow = config["workflows"][key]
     request = {"schema": 1, "id": idem, "workflow": key, "chat": config["chat"], **flow,
                "task_sha256": hashlib.sha256(task).hexdigest(), "task_bytes": len(task)}

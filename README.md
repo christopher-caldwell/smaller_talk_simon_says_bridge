@@ -2,25 +2,34 @@
 
 [Architecture and operator guide](guide.md) · [Experiment record](evidence.md) · [Ownership decision](README.md#ownership)
 
-Launch [reusable workflows](#workspace-launches), follow the current step, and open a conversation when a role needs help. A paired Smaller Talk build offers **New chat** and **This chat**. Individual CLI runs and earlier launches keep their configured chat. A reply resumes the waiting role. Approval is a separate decision.
+Run workflows in Smaller Talk and follow their progress in chat. Simon can ask questions along the way. You decide whether to approve a checkpoint separately.
 
-## Install from Smaller Talk
+## Try the simpler setup
 
-Use [Smaller Talk 0.5.0 or later](https://github.com/christopher-caldwell/smaller_talk/releases/latest), Python 3.13+, Git and the [Simon Says CLI](https://github.com/christopher-caldwell/simon_says). The extension contains the panel and chat helper. Install the CLI and prepare your workflow separately.
+This branch needs the matching Smaller Talk preview. The public 0.5.0 app uses the [earlier setup](#install-from-github-with-smaller-talk-050).
 
-1. Open your project in Smaller Talk. In a saved chat, choose **Copy chat ID** and use it to create [workspace.json](#workspace-launches). Each workflow project must be inside the project folder.
-2. Send the following command in that same chat.
+You’ll need [Simon Says](https://github.com/christopher-caldwell/simon_says), Python 3.13 or later and Git on your Mac.
+
+1. Open a saved project chat. Send `/extension install` and choose this bridge folder.
+2. Check the project name and choose **Install** if you trust the extension. Smaller Talk finds Simon and Python in common locations. If it asks, choose the missing program.
+3. Quit and reopen Smaller Talk. In the same project, choose **Pane layout → Open Simon Says**.
+4. Choose **Run example** if the project is empty. A new chat shows three workers sharing a task. The example uses no AI credits and keeps all its files outside your project.
+
+To use your own workflow, put its Git folder directly inside the project and reopen the panel. Simon looks for `workflow.toml` in the project itself and in each immediate Git subfolder. Choose **New run** to start one you trust. Workflows can run programs on your Mac.
+
+Already have a [workspace file](#workspace-launches)? Choose it under **Show details** when installing from its original chat. Updates keep a file you previously chose. The file determines which workflows, tools and saved runs appear. Sharing updates with your assistant stays off unless you turn it on.
+
+## Install from GitHub with Smaller Talk 0.5.0
+
+The [released app](https://github.com/christopher-caldwell/smaller_talk/releases/tag/v0.5.0) and bridge 0.1.0 require a workspace file. Use **Copy chat ID** in a saved project chat to [prepare that file](#workspace-launches), then send this command in the same chat.
 
 ```text
 /extension install https://github.com/christopher-caldwell/smaller_talk_simon_says_bridge
 ```
 
-3. Choose your workspace file and Python interpreter. Check the inbox, project and [public signing key](release.pub) (Minisign ID `3C95A6B83E291988`). The helpers run as your user. Approve only if you trust the source.
-4. Quit and reopen Smaller Talk. Open **Pane layout → Open Simon Says** from the project, then choose **New run**. See [using the panel](#using-the-panel).
+Choose your workspace file and Python interpreter. Verify the [public signing key](release.pub) (Minisign ID `3C95A6B83E291988`) and install only if you trust the source. Quit and reopen Smaller Talk, then choose **Pane layout → Open Simon Says** and **New run**.
 
-Use `/extension list` for status, `/extension update simon` to review a new release and `/extension uninstall simon` to remove the extension. Changes apply on the next launch. Choose one installation source per profile. If you installed from a local folder, Smaller Talk remembers that source even after removal. See [how Smaller Talk handles saved registrations](https://github.com/christopher-caldwell/smaller_talk/blob/v0.5.0/docs/extension-install.md) before switching sources.
-
-History sharing is off by default. Each checkpoint approval requires an explicit decision in the panel. If the chat or folder does not match the workspace, the helpers refuse to start.
+Use `/extension list` to see what’s installed, `/extension update simon` to review an update and `/extension uninstall simon` to remove the extension. Changes apply the next time you open Smaller Talk. [Smaller Talk remembers the installation source](https://github.com/christopher-caldwell/smaller_talk/blob/v0.5.0/docs/extension-install.md) even after removal. Use a separate profile for a local preview if you already installed from GitHub.
 
 ## Ownership
 

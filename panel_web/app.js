@@ -80,6 +80,17 @@
     var info = st.info, a = st.attempt;
     var flow = info.workflows.find(function (w) { return w.key === st.flow; });
     $("flows").disabled = $("destination").disabled = !!a || st.busy;
+    const example = !!flow?.example;
+    $("start-title").textContent = example ? "Try Simon Says" : "Start a run";
+    $("workflow-picker").hidden = example && info.workflows.length === 1;
+    $("welcome").hidden = $("example-help").hidden = !example;
+    $("run-options").hidden = example;
+    $("start").textContent = example ? "Run example" : "Start run →";
+    $("workflow-source").hidden = !info.automatic || example;
+    if (info.automatic && flow && !example) {
+      const location = flow.project_rel === "." ? info.workspace : flow.project_rel;
+      $("workflow-source").textContent = "Only start this workflow if you trust the programs in “" + location + "”.";
+    }
     const lab = flow?.name === "magic-lab" && flow.key === "magic-lab";
     $("lab").hidden = !lab;
     $("scenario").disabled = !!a || st.busy;
@@ -87,13 +98,12 @@
     $("purpose").textContent = flow ? flow.purpose : "";
     preview(flow ? flow.steps : []);
     $("branch-preview").hidden = !flow || !flow.steps.length || flow.steps.at(-1).gate === "complete";
-    // The host's sharing setting is not visible here, so never promise automatic context.
     $("dest").textContent = $("destination").value === "new"
-      ? "Smaller Talk's sharing setting for the new chat decides what your assistant sees. Attach a step or diff to share it explicitly."
-      : "Smaller Talk's sharing setting for this chat decides what your assistant sees. Attach a step or diff to share it explicitly.";
+      ? "Simon will open a separate chat for updates and questions."
+      : "Simon will post updates and questions in the selected chat.";
     $("task").readOnly = st.busy || !!a;
     const bad = renderFan(flow);
-    $("start").disabled = st.busy || !!a || !flow || !!bad || (!lab && flow?.name !== "checkout-lab" && !$("task").value.trim());
+    $("start").disabled = st.busy || !!a || !flow || !!bad || (!example && !lab && flow?.name !== "checkout-lab" && !$("task").value.trim());
     $("attempt").hidden = !a;
     if (a) {
       $("attempt-text").textContent = a.state === "failed"
@@ -160,11 +170,11 @@
     if (st.busy) return;
     const retry = st.attempt;
     const flow = retry ? retry.flow : st.flow;
-    const task = retry ? retry.task : $("lab").hidden ? ($("task").value || (flow === "checkout-lab" ? $("task").placeholder : "")) :
+    const flowInfo = st.info.workflows.find(w => w.key === flow);
+    const task = retry ? retry.task : flowInfo?.example ? "Simon Says · Three workers" : $("lab").hidden ? ($("task").value || (flow === "checkout-lab" ? $("task").placeholder : "")) :
       $("scenario").value + "\n" + ($("task").value.trim() || $("task").placeholder);
     if (!flow) return say("start-status", "Choose a workflow.", "error");
     if (!task.trim()) return say("start-status", "Write the task first.", "error");
-    const flowInfo = st.info.workflows.find(w => w.key === flow);
     const fanout = retry ? retry.fanout : flowInfo && flowInfo.fanout ? fanChoice(flowInfo) : null;
     if (flowInfo && flowInfo.fanout && !fanout) return say("start-status", "Choose a valid worker count.", "error");
     if (new TextEncoder().encode(task).length > st.info.max_task) return say("start-status", "The task is too long.", "error");
@@ -174,7 +184,7 @@
     try {
       if (!retry) {
         // Capture the destination before yielding. Retries use this same request.
-        const chat = $("destination").value || null, focus = st.info.focus;
+        const chat = flowInfo?.example && st.info.can_route ? "new" : $("destination").value || null, focus = st.info.focus;
         const {id} = await api("/api/attempt", {});
         st.attempt = {id, flow, task, chat, focus, fanout, state: "pending"};
         save();
@@ -498,7 +508,7 @@
   }
   function init(info) {
     st.info = info;
-    info.workflows.forEach(function (w) { $("flows").add(new Option(title(w.key), w.key)); });
+    info.workflows.forEach(function (w) { $("flows").add(new Option(title(w.label || w.key), w.key)); });
     destinations(info);
     if (info.focus != null) setInterval(function () {
       if (document.hidden) return;
