@@ -4,6 +4,24 @@
 
 Launch [reusable workflows](#workspace-launches), follow the current step, and open a conversation when a role needs help. A paired Smaller Talk build offers **New chat** and **This chat**. Individual CLI runs and earlier launches keep their configured chat. A reply resumes the waiting role. Approval is a separate decision.
 
+## Install from Smaller Talk
+
+Use [Smaller Talk 0.5.0 or later](https://github.com/christopher-caldwell/smaller_talk/releases/latest), Python 3.13+, Git and the [Simon Says CLI](https://github.com/christopher-caldwell/simon_says). The extension contains the panel and chat helper. Install the CLI and prepare your workflow separately.
+
+1. Open your project in Smaller Talk. In a saved chat, choose **Copy chat ID** and use it to create [workspace.json](#workspace-launches). Each workflow project must be inside the project folder.
+2. Send the following command in that same chat.
+
+```text
+/extension install https://github.com/christopher-caldwell/smaller_talk_simon_says_bridge
+```
+
+3. Choose your workspace file and Python interpreter. Check the inbox, project and [public signing key](release.pub) (Minisign ID `3C95A6B83E291988`). The helpers run as your user. Approve only if you trust the source.
+4. Quit and reopen Smaller Talk. Open **Pane layout → Open Simon Says** from the project, then choose **New run**. See [using the panel](#using-the-panel).
+
+Use `/extension list` for status, `/extension update simon` to review a new release and `/extension uninstall simon` to remove the extension. Changes apply on the next launch. Choose one installation source per profile. If you installed from a local folder, Smaller Talk remembers that source even after removal. See [how Smaller Talk handles saved registrations](https://github.com/christopher-caldwell/smaller_talk/blob/v0.5.0/docs/extension-install.md) before switching sources.
+
+History sharing is off by default. Each checkpoint approval requires an explicit decision in the panel. If the chat or folder does not match the workspace, the helpers refuse to start.
+
 ## Ownership
 
 This repository is the only component that knows both products. Smaller Talk launches local processes through its generic chat extension and panel interfaces. The bridge translates those messages into Simon CLI calls and renders recorded progress. Simon owns execution, checkpoints and recovery. A separate Git project owns each workflow and its inputs. Keep new tasks and runtime data out of these source repositories.
@@ -15,9 +33,9 @@ Smaller Talk   ← JSON lines over local pipes →   bridge   →   simon-says C
                                              launch receipts    run directory
 ```
 
-Use a paired Smaller Talk build with extension threads and workspace panels, Python 3.13+ and an absolute path to the Simon executable. This checkout uses the Python standard library and its own web assets. The panel serves its view on loopback for the lifetime of the pane. The chat helper runs independently. Neither program needs access to the other product’s source checkout. The tested host is `feature/panel-edit-shortcuts` at `177f78c`. The Simon engine branch is `feature/standalone-engine`.
+Use a paired Smaller Talk build with extension threads and workspace panels, Python 3.13+ and an absolute path to the Simon executable. This checkout uses the Python standard library and its own web assets. The panel serves its view on loopback for the lifetime of the pane. The chat helper runs independently. Neither program needs access to the other product’s source checkout.
 
-## Connect the workspace
+## Manual installation from a checkout
 
 1. Open the project folder in Smaller Talk. Choose a saved conversation in the project and use **Copy chat ID** in its menu. This is the stable installation binding and fallback for unpaired launches. No dedicated inbox or running model is required.
 2. Create the [workspace file](#workspace-launches) with that chat ID. Use an existing parent directory for storage. Each trusted workflow project must be in the folder you opened.
@@ -29,25 +47,19 @@ python3.13 -B configure.py --workspace /path/workspace.json --project-root /path
 
 This creates `chat-extension.json` and `panels/simon.json` using the current Python and checkout. It leaves matching files alone and refuses to replace different settings. Keep the checkout and workspace file in place. To disconnect, move these two files out of the profile and restart. Controllers already started keep running. Omit `--review-checkpoints` to keep approval exclusively in the CLI. The inbox name is a display label. Routing uses the chat ID.
 
-4. Open **Pane layout → Open Simon Says** from a project chat. Choose **New run**, select the workflow and enter a freeform task. **New chat** creates a conversation named from the first nonblank task line (up to 80 characters). To use an existing conversation, open the panel from that chat and select **This chat**. Unsaved chats offer only **New chat**. Press **Start run**. With project scope the new chat opens automatically as soon as its first event arrives. Changing chats within this project keeps the run visible. A URL is plain task text until an authorized role retrieves it.
-5. Watch the highlighted step. **Reply in chat** opens the waiting question in its original conversation. By default, attach the question explicitly with **Ask assistant**. If you opted in to `--share-thread-history`, you can discuss it directly in an extension-created **New chat**. With sharing enabled, the provider gets recent run messages and direct replies from that thread, including earlier saved exchanges. If you reuse a chat originally created by the extension, the assistant also gets updates for later runs routed there. **This chat** in an ordinary conversation keeps sharing manual. Select a card to inspect it. Choose **Attach step** to add its role, position and planned work to the active draft, including a step that has not run yet. Review the chip before sending. The composer always talks to your assistant. When ready, choose **Reply** on the card and use **Send reply** to answer the workflow. An answer cannot approve a checkpoint.
-6. Reopen the panel from a task conversation to return to its run. **Runs** lists recent launches across the workspace. Drag the map or select a card to pause following. Choose **Follow** to return to the current step. Drag the divider to resize the inspector. Expand **Run history** for action details. Solid arrows show recorded transitions. Dashed arrows show available routes. Select a repeated card to inspect earlier visits. **Play** and the step selector replay the recorded path locally. **Return to latest** restores the live view.
+## Using the panel
+
+1. Open **Pane layout → Open Simon Says** from a project chat. Choose **New run**, select the workflow and enter a freeform task. **New chat** creates a conversation named from the first nonblank task line (up to 80 characters). To use an existing conversation, open the panel from that chat and select **This chat**. Unsaved chats offer only **New chat**. Press **Start run**. With project scope the new chat opens automatically as soon as its first event arrives. Changing chats within this project keeps the run visible. A URL is plain task text until an authorized role retrieves it.
+2. Watch the highlighted step. **Reply in chat** opens the waiting question in its original conversation. By default, attach the question explicitly with **Ask assistant**. If you opted in to `--share-thread-history`, you can discuss it directly in an extension-created **New chat**. With sharing enabled, the provider gets recent run messages and direct replies from that thread, including earlier saved exchanges. If you reuse a chat originally created by the extension, the assistant also gets updates for later runs routed there. **This chat** in an ordinary conversation keeps sharing manual. Select a card to inspect it. Choose **Attach step** to add its role, position and planned work to the active draft, including a step that has not run yet. Review the chip before sending. The composer always talks to your assistant. When ready, choose **Reply** on the card and use **Send reply** to answer the workflow. An answer cannot approve a checkpoint.
+3. Reopen the panel from a task conversation to return to its run. **Runs** lists recent launches across the workspace. Drag the map or select a card to pause following. Choose **Follow** to return to the current step. Drag the divider to resize the inspector. Expand **Run history** for action details. Solid arrows show recorded transitions. Dashed arrows show available routes. Select a repeated card to inspect earlier visits. **Play** and the step selector replay the recorded path locally. **Return to latest** restores the live view.
 
 For an existing installation, use a host build with extension threads and database migration 0016. Quit the app, back up the test profile and add `"panel": "simon"` to its `chat-extension.json` alongside the existing binding. Let Smaller Talk migrate its database when it reopens. Keep the original chat ID and storage. Only new paired launches store a destination. Unpaired panels continue using the configured conversation.
 
-## Install from Smaller Talk
+## Local packages and releases
 
-In a Smaller Talk build that has `/extension`, this replaces step 3 above. Create the workspace file first (steps 1 and 2), then in that same chat send:
+For a local install, replace the URL with the absolute path of this checkout. A manual installation reserves the same IDs. To switch from manual setup, quit the app, move both manual manifests to a backup folder outside the profile, then reopen and install from the original inbox. Keep the workspace and run data in place.
 
-```text
-/extension install /full/path/to/smaller_talk_simon
-```
-
-Choose the workspace file, and Python 3.13 if it was not found. Both helpers refuse a workspace whose `chat` is not the chat you installed from, or whose workflow projects are outside that chat's project folder. The error names the chat ID to use. Restart Smaller Talk. An existing manual setup reserves the same IDs. To switch, quit Smaller Talk, move both manual manifests to a backup folder outside the profile, reopen the app and install from the original inbox. Keep the workspace and run data in place.
-
-History sharing is off unless you turn it on in the review. The managed panel enables checkpoint review. Each approval still requires an explicit decision for the displayed checkpoint.
-
-`python3.13 -B package.py OUT [--secret-key KEY --public-key PUB]` builds the archive. Supply both keys to sign and verify it for GitHub. Use a dedicated Minisign Ed25519 key (generate with `minisign -G -E` on Minisign 2). Keep the private key outside the output folder. Publish only the archive, its `.minisig` signature and `smaller-talk-extension.pub`. No signed release of this bridge is published. `python3.13 -B test_package.py` checks the package offline.
+`python3.13 -B package.py OUT [--secret-key KEY --public-key PUB]` builds the archive. Supply both keys to sign and verify it for GitHub. Use a dedicated Minisign Ed25519 key (generate with `minisign -G -E` on Minisign 2). Keep the private key outside the output folder. Publish only the archive, its `.minisig` signature and `smaller-talk-extension.pub`. `python3.13 -B test_package.py` checks the package offline.
 
 ## Individual runs
 
