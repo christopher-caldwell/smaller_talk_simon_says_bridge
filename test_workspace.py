@@ -111,7 +111,10 @@ def check(simon, root):
 
     # A failing Simon is recorded and replays the same failure; an uncertain record fails closed.
     failing = root / "failing.json"
-    failing.write_text(json.dumps(dict(schema=1, chat=CHAT, simon="/usr/bin/false", storage=str(root / "fstore"),
+    broken = root / "fails-on-run"
+    broken.write_text(f'#!/bin/sh\n[ "$1" = run ] && exit 1\nexec "{simon}" "$@"\n')
+    broken.chmod(0o755)
+    failing.write_text(json.dumps(dict(schema=1, chat=CHAT, simon=str(broken), storage=str(root / "fstore"),
                                        workflows={"clarify": flows["clarify"]})))
     failing.chmod(0o600)
     first = start(failing, "f1", "clarify", "t")

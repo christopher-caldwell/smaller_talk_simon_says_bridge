@@ -1,4 +1,4 @@
-"""Offline package checks. Run with python3.13 -B test_package.py."""
+"""Offline package checks. Run with python3.13 -B test_package.py /path/to/simon-says."""
 import json
 import os
 from pathlib import Path
@@ -25,8 +25,8 @@ def check(root):
     manifest = json.loads((copy / "extension.json").read_text())
     assert sorted(p.relative_to(copy).as_posix() for p in copy.rglob("*") if p.is_file()) == \
         sorted(["extension.json", *manifest["files"]])
-    assert sorted(p.name for p in (HERE / "panel_web").iterdir()) == \
-        sorted(f.removeprefix("panel_web/") for f in manifest["files"] if f.startswith("panel_web/"))
+    assert not any(f.startswith("panel_web/") for f in manifest["files"])
+    simon = str(Path(sys.argv[1]).resolve(strict=True))
     with tarfile.open(package.build(root / "release", HERE / "package.py")) as archive:
         release = json.load(archive.extractfile("extension.json"))
         assert not any(s["name"] == "simon" for s in release["settings"])
@@ -50,7 +50,7 @@ def check(root):
 
     def config(project):
         path = root / "workspace.json"
-        path.write_text(json.dumps(dict(schema=1, chat=CHAT, simon=sys.executable, storage=str(root / "store"),
+        path.write_text(json.dumps(dict(schema=1, chat=CHAT, simon=simon, storage=str(root / "store"),
                                         workflows={"w": dict(template=str(template), project=str(project))})))
         path.chmod(0o600)
         return path
@@ -65,7 +65,7 @@ def check(root):
 
     # Both helpers can start from the package with just the host's project and chat.
     data = root / "profile data"
-    options = ("--data", data, "--simon", sys.executable)
+    options = ("--data", data, "--simon", simon)
     assert bridge("", CHAT, "--project-root", projects, *options).returncode == 0
     assert b'"ready"' in panel("", "--chat", CHAT, *options).stdout
     assert not data.exists()

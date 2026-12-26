@@ -264,6 +264,8 @@ def check(simon, tools, projects, root, report_tool):
         assert cli(simon, cfg, "status", storage / "launches" / runs["low"] / "run").returncode == 0
         # A research.md that predates the run is never reported as its result (Magic itself refuses such a project,
         # so use a hand-made checkpoint pair).
+        import simon_ui
+        simon_ui.load(simon)
         import panel_runs
         scratch = root / "stale"
         (scratch / "worktree").mkdir(parents=True)

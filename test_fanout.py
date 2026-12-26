@@ -101,6 +101,8 @@ def lines(path):
 
 
 def check(bin_, root):
+    import simon_ui
+    engine = simon_ui.load(bin_).launches
     host, storage, log = root / "host", root / "private" / "runs", root / "log.txt"
     host.mkdir()
     fan = host / "fan"
@@ -130,7 +132,7 @@ def check(bin_, root):
     registered = workspace.load_config(seeded)["workflows"]["fanout"]
     assert registered["project"] == str(seeded_project.resolve())
     assert subprocess.run(["git", "status", "--porcelain"], cwd=seeded_project, capture_output=True, text=True).stdout == ""
-    assert workspace.fanout_info(registered["template"], registered["project"])["max_workers"] == 6
+    assert engine.fanout_info(registered["template"], registered["project"])["max_workers"] == 6
     try:
         install_fanout.install(seeded, host / "again")
         raise AssertionError("registered twice")
@@ -139,16 +141,16 @@ def check(bin_, root):
     shutil.rmtree(seeded_project)
 
     # --- detection from the real role argv and the project's own limit; other workflows are untouched ---
-    info = workspace.fanout_info(flows["fan"]["template"], flows["fan"]["project"])
+    info = engine.fanout_info(flows["fan"]["template"], flows["fan"]["project"])
     assert info == {"config": "fanout.toml", "max_workers": 6, "defaults": {"workers": 3, "peers": True}}, info
-    assert workspace.fanout_info(flows["plain"]["template"], flows["plain"]["project"]) is None
+    assert engine.fanout_info(flows["plain"]["template"], flows["plain"]["project"]) is None
     text = (fan / "workflow.toml").read_text()
-    assert workspace.fanout_config_name(text) == "fanout.toml"
+    assert engine.fanout_config_name(text) == "fanout.toml"
     for mutated in (text.replace('"--config", "fanout.toml"', '"--config", "../x.toml"'),
                     text.replace('"fanout", "run"', '"fanout", "plan"'),
                     text.replace('worker = "fanout"', 'worker = "planner"'),
                     "\n".join("# " + line for line in text.splitlines())):
-        assert workspace.fanout_config_name(mutated) is None, mutated
+        assert engine.fanout_config_name(mutated) is None, mutated
     assert workspace.child_env(config, flows["plain"]["template"]) is None  # existing workflows: environment unchanged
     shim = Path(workspace.child_env(config, flows["fan"]["template"])["PATH"].split(":")[0])
     assert (shim / "simon-says").resolve() == Path(bin_).resolve() and shim.parent == storage
@@ -275,6 +277,8 @@ def check(bin_, root):
         listed = {r["launch"]: r for r in panel2.get("/api/runs")[1]["runs"]}[name2]
         assert listed["pending"] == "worker", listed
         # The panel resolves the same question to the worker's own run for chat routing.
+        import simon_ui
+        simon_ui.load(bin_)
         import panel_runs  # noqa: E402
         inspector = panel_runs.Panel(config2, host2.resolve(), config2_path)
         _, prefixed = inspector.question(name2, ask["id"].rsplit(".", 1)[1])

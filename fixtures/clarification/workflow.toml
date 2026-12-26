@@ -2,6 +2,7 @@ schema_version = 1
 name = "clarification"
 purpose = "Show a role asking the operator one question, stopping, and resuming with the answer."
 start = "plan"
+frozen_project_files = ["role_action.py", "input.json"]
 
 # Only roles that set `clarification = true` may return outcome "clarify".
 [roles.planner]
@@ -19,8 +20,6 @@ argv = ["python3", "-B", "role_action.py", "finisher"]
 worker = "planner"
 reviewer = "checker"
 instructions = "plan.md"
-inputs = ["input.json"]
-outputs = ["plan.json"]
 on_pass = "finish"
 approval_required = true
 max_review_cycles = 2
@@ -28,6 +27,4 @@ max_review_cycles = 2
 [stages.finish]
 worker = "finisher"
 instructions = "finish.md"
-inputs = ["plan.json"]
-outputs = ["final.json"]
 on_pass = "complete"
