@@ -8,12 +8,12 @@ Baseline on 2026-12-19: Simon [4cd8806](https://github.com/christopher-caldwell/
 
 From a project chat, open the panel to launch or monitor a run. The default **New chat** keeps the task separate. **This chat** uses the current saved conversation. The panel shows progress without a supervising model. Use **Reply in chat** only when needed. Simon owns resumption and separate checkpoint approvals.
 
-The [workspace panel](README.md#workspace-panel) displays the recorded path on the frozen workflow graph. Repeated visits share a card with individual visit controls. The earlier browser proof and standalone graph drafts remain design references.
+The [workspace panel](README.md#workspace-panel) displays the recorded path on the frozen workflow graph. Repeated visits share a card with individual visit controls. The same viewer ships in Simon. Open a saved run with `simon-says ui RUN_DIR` without a paired chat. The earlier graph prototype is retired.
 
 | Need | Use now | Boundary |
 | --- | --- | --- |
 | Run a workflow from a terminal | Simon CLI, or [workspace start](README.md#workspace-launches) for a discoverable launch receipt | A plain CLI run outside workspace storage needs explicit registration via `--run` |
-| Check progress | `status`, `trace --json`, `watch` | A watcher observes. Its exit does not cancel a controller |
+| Check progress | `ui RUN_DIR`, `status`, `trace --json`, `watch` | A watcher observes. Its exit does not cancel a controller |
 | Ask a human | Frozen role opts into clarification | One pending question per run. Multiple runs can wait |
 | Discuss a question | Type in a dedicated chat, or use **Ask assistant** for manual sharing | With `--share-thread-history`, the host supplies recent local messages at turn start in extension-created chats. The discussion cannot resolve the request |
 | Supply the actual answer | **Send reply** in the question card | A saved targeted answer authorizes guarded resumption. No chat model |

@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-import fanout_view
+import simon_ui
 import workspace
 
 
@@ -77,6 +77,7 @@ class Run:
             pending = state["pending_approval"]
             effect = "Approval saves the checkpoint and resumes execution."
             if sys.version_info >= (3, 11):
+                simon_ui.load(self.simon)
                 from progress import approval_effect
                 effect = approval_effect(self.path, record["snapshot_digest"], state)
             self.event(f'{record["next_action"]}.awaiting_approval',
@@ -207,6 +208,8 @@ class Launched(Run):
         root = self.path / "groups"
         if self.registry is None or root.is_symlink() or not root.is_dir():
             return
+        simon_ui.load(self.simon)
+        import fanout_view
         for gid in sorted(e.name for e in os.scandir(root) if fanout_view.GROUP.fullmatch(e.name)
                           and e.is_dir(follow_symlinks=False))[:fanout_view.MAX_GROUPS]:
             group = workspace.read_json(root / gid / "group.json")
@@ -306,6 +309,10 @@ class Workspace:
                 continue
             entry = self.dir / name
             request = workspace.read_json(entry / "request.json")
+            if "inventory" in self.config and isinstance(request, dict) and "chat" not in request:
+                # Browser launches do not opt in to chat delivery.
+                self.seen.add(name)
+                continue
             if not (isinstance(request, dict) and all(isinstance(request.get(k), str)
                                                       for k in ("id", "workflow", "chat"))
                     and ("destination" not in request or workspace.valid_destination(request["destination"]))):

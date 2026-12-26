@@ -41,29 +41,7 @@ def write_config(path, simon, storage, chat, flows):
     path.chmod(0o600)
 
 
-class Panel:
-    def __init__(self, config, root, opened=None, options=(), **context):
-        self.proc = subprocess.Popen([sys.executable, "-B", HERE / "panel.py", "--workspace", config,
-                                      "--project-root", root, *options], cwd=HERE, env=ENV, stdin=subprocess.PIPE,
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        self.send({"type": "open", "protocol": 1, "project": str(opened or root), **context})
-        self.first = self.read()
-        if self.first["type"] != "ready":
-            return
-        self.port = int(re.fullmatch(r"http://127\.0\.0\.1:(\d+)/", self.first["url"]).group(1))
-        page = self.req("GET", "/", {})[2].decode()
-        self.secret = re.search(r'name="panel-secret" content="([0-9a-f]{64})"', page).group(1)
-
-    def send(self, obj):
-        self.proc.stdin.write((json.dumps(obj) + "\n").encode())
-        self.proc.stdin.flush()
-
-    def read(self, wait=15):
-        if not select.select([self.proc.stdout], [], [], wait)[0]:
-            return None
-        line = self.proc.stdout.readline()
-        return json.loads(line) if line else None
-
+class Client:
     def req(self, method, path, headers, body=None, host=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=60)
         conn.putrequest(method, path, skip_host=True, skip_accept_encoding=True)
@@ -93,6 +71,30 @@ class Panel:
         s, h, b = self.req("POST", path, headers, json.dumps(payload).encode())
         return s, json.loads(b)
 
+
+class Panel(Client):
+    def __init__(self, config, root, opened=None, options=(), **context):
+        self.proc = subprocess.Popen([sys.executable, "-B", HERE / "panel.py", "--workspace", config,
+                                      "--project-root", root, *options], cwd=HERE, env=ENV, stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.send({"type": "open", "protocol": 1, "project": str(opened or root), **context})
+        self.first = self.read()
+        if self.first["type"] != "ready":
+            return
+        self.port = int(re.fullmatch(r"http://127\.0\.0\.1:(\d+)/", self.first["url"]).group(1))
+        page = self.req("GET", "/", {})[2].decode()
+        self.secret = re.search(r'name="panel-secret" content="([0-9a-f]{64})"', page).group(1)
+
+    def send(self, obj):
+        self.proc.stdin.write((json.dumps(obj) + "\n").encode())
+        self.proc.stdin.flush()
+
+    def read(self, wait=15):
+        if not select.select([self.proc.stdout], [], [], wait)[0]:
+            return None
+        line = self.proc.stdout.readline()
+        return json.loads(line) if line else None
+
     def stdout_idle(self, wait=0.7):
         return not select.select([self.proc.stdout], [], [], wait)[0]
 
@@ -103,6 +105,33 @@ class Panel:
         self.proc.stdout.close()
         self.proc.stderr.close()
         return code, time.time() - started
+
+
+def check_standalone(simon, observed):
+    run = Path(observed["run_dir"])
+    before = (run / "state.json").read_bytes()
+    with subprocess.Popen([simon, "ui", "--no-open", run], stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, text=True) as proc:
+        try:
+            client = Client()
+            url = proc.stdout.readline().strip()
+            port, client.secret = re.fullmatch(r"http://127\.0\.0\.1:(\d+)/#([0-9a-f]{64})", url).groups()
+            client.port = int(port)
+            assert client.secret.encode() not in client.req("GET", "/", {})[2]
+            assert client.req("GET", "/api/runs", {})[0] == 403
+            assert client.req("GET", "/api/state", {"X-Panel-Secret": client.secret}, host="evil.example")[0] == 403
+            state = client.get("/api/state")[1]
+            assert state == {"standalone": True, "single": observed["launch"]["launch"]}
+            status, detail = client.get("/api/run?launch=" + state["single"])
+            assert status == 200 and detail["readonly"]
+            for key in ("steps", "run", "actions", "graph", "decision", "path_rev", "report"):
+                assert detail[key] == observed[key], key
+            assert client.get("/api/run?launch=../../other")[0] == 404
+            for route in ("start", "draft", "chat", "approve", "answer", "resume"):
+                assert client.post("/api/" + route, {"launch": state["single"]})[0] == 403
+        finally:
+            proc.terminate()
+    assert (run / "state.json").read_bytes() == before
 
 
 def settle(panel, launch, want, tries=100):
@@ -234,10 +263,13 @@ def check(simon, root):
         # --- transport trust ---
         s, h, body = panel.req("GET", "/", {})
         assert s == 200 and "default-src 'none'" in h["content-security-policy"] and "access-control-allow-origin" not in h
-        assert not re.search(r"https?://", (HERE / "panel_web/index.html").read_text()), "remote asset"
-        for asset in ("map.js", "map.css", "graph.js", "fan.js", "fan.css"):
-            assert panel.req("GET", "/" + asset, {})[2] == (HERE / "panel_web" / asset).read_bytes()
-        js = "\n".join((HERE / "panel_web" / name).read_text() for name in ("app.js", "map.js", "graph.js", "fan.js"))
+        assert not re.search(rb"https?://", body), "remote asset"
+        import simon_ui
+        assets = simon_ui.load(simon).ASSETS
+        for asset, content in assets.items():
+            if asset != "index.html":
+                assert panel.req("GET", "/" + asset, {})[2] == content
+        js = "\n".join(content.decode() for name, content in assets.items() if name.endswith(".js"))
         assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function", js)
         assert panel.req("GET", "/", {}, host="localhost:%d" % panel.port)[0] == 403
         assert panel.req("GET", "/api/state", {}, host="evil.example")[0] == 403
@@ -280,6 +312,7 @@ def check(simon, root):
             observed = observer.get("/api/run?launch=" + view["launch"])[1]
             assert observed["readonly"] and observed["steps"] == d["steps"]
             assert observed["graph"]["start"] == "plan/worker"
+            check_standalone(simon, observed)
             for command in ("check", "approve", "draft", "step", "chat"):
                 assert observer.post("/api/" + command, {"launch": view["launch"]})[0] == 403
         finally:
@@ -452,7 +485,10 @@ def check(simon, root):
         assert next(r for r in panel.get("/api/runs")[1]["runs"] if r["launch"] == slow_id)["phase"] == "run"
         # failed launches surface their cause and recovery; no new ID is chosen for the caller
         fail_config = root / "fail.json"
-        write_config(fail_config, "/usr/bin/false", storage, CHAT, flows)
+        broken = root / "fails-on-run"
+        broken.write_text(f'#!/bin/sh\n[ "$1" = run ] && exit 1\nexec "{simon}" "$@"\n')
+        broken.chmod(0o755)
+        write_config(fail_config, str(broken), storage, CHAT, flows)
         try:
             workspace.start(workspace.load_config(fail_config), "bad-1", "clarify", b"Fails", wait=5)
         except workspace.Refused as refusal:
@@ -495,10 +531,10 @@ def check(simon, root):
     assert code == 0 and took < 3.5, (code, took)
     worker.join(10)
     for _ in range(100):  # the controller outlives the helper and finishes its own start
-        if workspace.initialized(mid):
+        if simon_ui.load(simon).launches.initialized(mid):
             break
         time.sleep(0.2)
-    assert workspace.initialized(mid), "controller did not survive helper exit"
+    assert simon_ui.load(simon).launches.initialized(mid), "controller did not survive helper exit"
     for _ in range(100):
         final = json.loads(subprocess.check_output([simon, "status", mid / "run"]))["state"]
         if final["status"] not in ("initializing", "preparing", "ready", "running"):

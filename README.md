@@ -4,6 +4,28 @@
 
 Run workflows in Smaller Talk and follow their progress in chat. Simon can ask questions along the way. You decide whether to approve a checkpoint separately.
 
+## Open the same workspace in a browser and Smaller Talk
+
+Version 0.4.0 bundles Simon 0.3.0. Manual installations and explicit workspace files must point to a Simon executable with the shared UI (0.3.0 or later). To test from source, run `cargo build --locked` in Simon’s checkout. Point the bridge at the resulting absolute `target/debug/simon-says` path. An existing workspace uses its own `simon` setting.
+
+```sh
+simon-says ui /path/to/workspace
+simon-says ui /path/to/run
+```
+
+For shared workspace mode, put `simon.toml` in the project root and open that folder in Smaller Talk using automatic setup. Each immediate folder under `workflows/` should be a Git project containing `workflow.toml`.
+
+```toml
+[workspace]
+label = "My project"
+```
+
+Set `workflows = "."` in that table for projects directly under the root. Running `simon-says ui` there opens the same workspace. The browser can start workflows, answer clarifications and approve reviewed checkpoints independently. New launches share Simon’s path-based storage. Browser launches do not automatically send notifications to chat. Open a run in the panel to attach a step, or start from the panel for chat routing. Existing explicit workspace JSON settings take precedence. Projects without a Simon marker keep their previous automatic setup.
+
+Passing a saved run directory directly opens the read-only map. Keep the printed link private. Ctrl-C closes the viewer without stopping the run.
+
+For chat features, open **Pane layout → Open Simon Says** in a configured project. Select a workspace launch in **Runs**. To show another saved run read-only, add `--observe` and `Label=/absolute/path/to/run` to the manual panel arguments. Observing it never authorizes a reply, attachment or approval. Connected launches retain their own routing and checkpoint checks.
+
 ## Install Simon Says
 
 On an Apple Silicon Mac, use [Smaller Talk 0.6.0 or later](https://github.com/christopher-caldwell/smaller_talk/releases/latest). You’ll need [Python 3.13 or later](https://www.python.org/downloads/macos/) and [Git](https://git-scm.com/install/mac/) on your Mac. The signed download includes Simon Says.
@@ -27,13 +49,13 @@ Already installed? Use `/extension update simon`. Updates keep your existing wor
 
 During install or update, choose **Codex**, **Claude**, both or neither under **Install assistant skill**. This requires Smaller Talk 0.8.0 or later. Each selected assistant can discover [the Simon skill](skills/simon/SKILL.md) in all projects, including outside Smaller Talk. No workflow history sharing is required.
 
-Ask “Build a Simon Says workflow that turns my notes into a weekly summary” or select `$simon` in Smaller Talk. The skill explains how to find the bundled executable and the [matching authoring guide](https://github.com/christopher-caldwell/simon_says/blob/b6f579b4c602a7a8afd47f017dcc16862cc510d0/docs/implementation/authoring-guide.md). The full guide is online.
+Ask “Build a Simon Says workflow that turns my notes into a weekly summary” or select `$simon` in Smaller Talk. The skill explains how to find the bundled executable and the [matching authoring guide](https://github.com/christopher-caldwell/simon_says/blob/v0.3.0/docs/implementation/authoring-guide.md). Run `simon-says guide` for the matching offline guide.
 
 Use `/extension update simon` to change your choices. Turning off or removing the extension disconnects its managed skills. Restart existing assistant sessions to refresh their skills.
 
 ## Ownership
 
-This repository is the only component that knows both products. Smaller Talk launches local processes through its generic chat extension and panel interfaces. The bridge translates those messages into Simon CLI calls and renders recorded progress. Simon owns execution, checkpoints and recovery. A separate Git project owns each workflow and its inputs. Keep new tasks and runtime data out of these source repositories.
+This repository is the only component that knows both products. Smaller Talk launches local processes through its generic chat extension and panel interfaces. The bridge translates those messages into Simon CLI calls. Simon owns the viewer, run projection, execution, checkpoints and recovery. A separate Git project owns each workflow and its inputs. Keep new tasks and runtime data out of these source repositories.
 
 ```text
 Smaller Talk   ← JSON lines over local pipes →   bridge   →   simon-says CLI
@@ -42,7 +64,7 @@ Smaller Talk   ← JSON lines over local pipes →   bridge   →   simon-says C
                                              launch receipts    run directory
 ```
 
-Use a paired Smaller Talk build with extension threads and workspace panels, Python 3.13+ and an absolute path to the Simon executable. This checkout uses the Python standard library and its own web assets. The panel serves its view on loopback for the lifetime of the pane. The chat helper runs independently. Neither program needs access to the other product’s source checkout.
+Use a paired Smaller Talk build with extension threads and workspace panels, Python 3.13+ and an absolute path to the Simon executable. The panel loads Simon’s versioned UI bundle from the configured executable via `ui --export-v1` into a private temporary directory. Python reads the modules and assets into memory and removes the directory before serving requests. The bridge adds host operations to Simon’s authenticated workspace server. The panel serves its view on loopback for the lifetime of the pane. The chat helper runs independently. Neither program needs access to the other product’s source checkout.
 
 ## Manual installation from a checkout
 
@@ -68,7 +90,7 @@ For an existing installation, use a host build with extension threads and databa
 
 Local checkouts require a separate Simon executable. For a local install, replace the URL with the absolute path of this checkout. A manual installation reserves the same IDs. To switch from manual setup, quit the app, move both manual manifests to a backup folder outside the profile, then reopen and install from the original inbox. Keep the workspace and run data in place.
 
-`python3.13 -B package.py OUT --simon PATH [--secret-key KEY --public-key PUB]` builds the archive. Supply both keys to sign and verify it for GitHub. Use a dedicated Minisign Ed25519 key (generate with `minisign -G -E` on Minisign 2). Keep the private key outside the output folder. Publish only the archive, its `.minisig` signature and `smaller-talk-extension.pub`. `python3.13 -B test_package.py` checks the package offline.
+`python3.13 -B package.py OUT --simon PATH [--secret-key KEY --public-key PUB]` builds the archive. Supply both keys to sign and verify it for GitHub. Use a dedicated Minisign Ed25519 key (generate with `minisign -G -E` on Minisign 2). Keep the private key outside the output folder. Publish only the archive, its `.minisig` signature and `smaller-talk-extension.pub`. `python3.13 -B test_package.py /path/to/simon-says` checks the package offline.
 
 ## Individual runs
 
@@ -99,10 +121,9 @@ Run the offline integration tests here with an external Simon binary. Each creat
 python3 test_bridge.py /path/to/simon-says
 python3 test_workspace.py /path/to/simon-says
 python3.13 test_panel.py /path/to/simon-says   # workspace panel
+python3.13 -B test_ui_workspace.py /path/to/simon-says
 python3.13 -B test_restart.py /path/to/simon-says
 python3.13 -B test_fanout.py /path/to/simon-says
-python3.13 -B test_progress.py
-node --test test_graph.cjs test_fan.cjs
 ```
 
 ## Workspace launches
@@ -156,7 +177,7 @@ Limits:
 - Changing the config does not alter existing runs; changing the configured template or project **path** for that ID causes a `conflict`. In-place edits do not change a frozen run.
 - Events are replayed on every bridge start with the same message IDs, so a start or terminal event the app missed is not lost. Each start re-reads every registered launch once, so a very long history makes startup slower.
 - Runs for one project share its Git repository; Simon rejects unsafe overlap itself.
-- `start` waits up to 30 seconds (`--wait`) for the run to initialize and inherits the caller's environment. The app starts the bridge, and so its resumes, with only `PATH=/usr/bin:/bin`, so a workflow whose tools or provider credentials need more may start fine from your shell and fail on resume. Check the workflow under that environment first. Both Python 3.9+ and the Simon binary must be reachable by absolute path.
+- `start` waits up to 30 seconds (`--wait`) for the run to initialize and inherits the caller's environment. The app starts the bridge, and so its resumes, with only `PATH=/usr/bin:/bin`, so a workflow whose tools or provider credentials need more may start fine from your shell and fail on resume. Check the workflow under that environment first. Both Python 3.11+ and the Simon binary must be reachable by absolute path.
 - Storage grows by one launch directory per run (task, run state, worktree). This tool never deletes them and reuses no ID; any cleanup is yours, after the run is finished and its evidence is no longer needed.
 
 ### Isolated Magic pilot
@@ -190,7 +211,7 @@ printf '%s' "Free-form task" | python3 workspace.py start \
 
 **Set up.**
 1. Commit the fan-out project (workflow, `fanout.toml`, child workflow, coordinator role and scripts) in a folder under your panel's project root; the workspace config lists its `template` and `project` as for any workflow. Give the project's `fanout.toml` a `max_workers` you accept.
-2. Build the Simon binary that has `fanout` and the `simon_fanout` context, point `simon` in the workspace file at it, and use Python 3.13 for the panel (3.9+ is enough for the bridge and `workspace.py`; fan-out launch settings need 3.11+ to read the project config).
+2. Build the Simon binary that has `fanout` and the `simon_fanout` context, point `simon` in the workspace file at it, and use Python 3.13 for the panel (3.11+ for the bridge and `workspace.py`).
 3. Restart the chat bridge and reopen the panel. Existing runs, workflows and settings keep working; no data migration is needed. To remove the feature, remove the fan-out workflow from the workspace file. Runs already launched keep their stored settings and continue.
 
 **Try it in the host** (isolated profile, offline fixtures, no provider): run `python3.13 -B install_fanout.py /path/to/test/workspace.json /path/to/test/projects/fanout-lab` (a new directory under the panel's project root; it copies `examples/fanout-offline`, commits it and registers the workflow key `fanout`), restart the bridge, open the panel and choose **Fanout** with 2 workers and peers off, then 3 workers and peers on. Expect: children `w1`..`wN`, a Fan-out section with the plan, a coordinator-answered question when peers are off and a worker-to-worker answer when on, and a combined result. The fixtures read `scenario.json` (committed in the example, `behavior: normal`).

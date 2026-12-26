@@ -2,7 +2,7 @@ schema_version = 1
 name = "fanout-offline"
 purpose = "Divide one unit among a user-selected number of scoped workers, then combine accepted in-scope results."
 start = "fan"
-frozen_project_files = ["fanout.toml", "child.toml", "child_worker.py", "coordinator.py", "verify.py", "instructions.md"]
+frozen_project_files = ["fanout.toml", "child.toml", "child_worker.py", "coordinator.py", "verify.py", "instructions.md", "fanout-input.json"]
 
 [roles.planner]
 kind = "command"
@@ -17,7 +17,4 @@ timeout_seconds = 600
 [stages.fan]
 worker = "fanout"
 instructions = "instructions.md"
-inputs = ["fanout-input.json"]
-protected_inputs = ["fanout-input.json"]
-outputs = ["fanout.json"]
 on_pass = "complete"

@@ -19,6 +19,9 @@ if role == "planner":
         head = commit("plan.json", {"environment": answers[0]["answer"]})
         reply(outcome="complete", report="planned", candidate_commit=head)
 elif role == "checker":
+    plan = json.loads(pathlib.Path("plan.json").read_text())
+    if not str(plan.get("environment", "")).strip():
+        raise SystemExit("plan.json names no environment")
     reply(outcome="pass", report="ok", inspected_commit=git("rev-parse", "HEAD"))
 else:
     head = commit("final.json", {"plan": json.loads(pathlib.Path("plan.json").read_text())})
